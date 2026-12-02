@@ -2,10 +2,10 @@
 
 Site d'un studio de création web en deux versions :
 
-- **`index.html` — le monde 3D** : on dirige une boule de lumière dans une galerie sombre en cliquant
-  ou en touchant le sol (comme sur une carte). Les projets sont des écrans lumineux ; près d'un lieu,
-  un bouton « Entrer » ouvre un portail vers la page du lieu (projet, offres, méthode, contact, manifeste).
-  Mini-carte, liste des destinations, zoom, rotation de la vue, son d'ambiance.
+- **`index.html` — l'île 3D** : une boule de lumière roule (vraie physique) sur une île flottante la nuit.
+  Clic / toucher pour s'y rendre, flèches ou ZQSD pour la piloter, Espace pour sauter ; on renverse les
+  tonneaux et les caisses. Les projets sont des écrans sur socles ; près d'un lieu, un bouton « Entrer »
+  ouvre un portail vers sa page. Mini-carte, barre de destinations, guide, qualité automatique.
 - **`site.html` — la version classique** : tout le site sur une page, avec shaders sur les photos.
 
 ## Voir le site en local
@@ -26,12 +26,13 @@ Puis ouvrir http://localhost:8000
 
 ## Structure
 
-- `index.html`, `css/world.css`, `js/world.js` — le monde 3D
+- `index.html`, `css/world.css`, `js/world.js` — l'île 3D
+- `assets/3d/`, `assets/tex/`, `assets/hdr/` — modèles, textures et éclairage 3D
 - `site.html` — la version classique
 - `css/style.css` — styles
 - `js/main.js` — animations, vitrine, son, formulaire
 - `js/gl.js` — shaders WebGL synchronisés avec les images de la page
-- `js/vendor/` — Three.js 0.160, GSAP 3.12.5, Lenis 1.1.13
+- `js/vendor/` — Three.js 0.160 (+ chargeurs et post-traitement), cannon-es 0.20 (physique), GSAP 3.12.5, Lenis 1.1.13
 - `assets/img/` — photos
 
 ## Crédits photos
@@ -49,3 +50,12 @@ commercial, selon la [licence Unsplash](https://unsplash.com/license) :
 | lumen.jpg | https://images.unsplash.com/photo-1566073771259-6a8506099945 |
 | ardoise.jpg | https://images.unsplash.com/photo-1517248135467-4c7edcad34c4 |
 | forme.jpg | https://images.unsplash.com/photo-1600585154340-be6161a56a0c |
+
+## Crédits 3D
+
+Modèles 3D, textures et éclairage HDRI : [Poly Haven](https://polyhaven.com), licence
+[CC0](https://polyhaven.com/license) (domaine public, usage commercial libre). Textures des modèles réduites à 512 px.
+
+Modèles : quiver_tree_01, Lantern_01, Barrel_01, old_military_crate, painted_wooden_bench, rock_07,
+namaqualand_boulder_02, fern_02, ceramic_vase_01, dead_tree_trunk. Textures : aerial_grass_rock, cliff_side.
+HDRI : kloppenheim_07_puresky.
