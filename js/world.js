@@ -5,6 +5,12 @@
    - Près d'un lieu : bouton « Entrer » → portail → page du lieu
    ========================================================== */
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+THREE.ColorManagement.enabled = false;
 
 // ➜ À personnaliser
 const STUDIO = 'Studio Nuit';
@@ -89,11 +95,33 @@ try {
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.setClearColor(0x030306, 1);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x030306, 0.021);
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 320);
+
+// Post-traitement : halo lumineux (bloom) + vignette, grain, légère aberration
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.7, 0.5, 0.78);
+composer.addPass(bloom);
+const finalPass = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uWarp; varying vec2 vUv;
+    void main(){
+      vec2 c = vUv - 0.5; float d = dot(c, c);
+      vec2 uv = vUv - c * d * uWarp * 0.6;
+      float ab = 0.006 * d + 0.02 * uWarp * d;
+      vec3 col = vec3(texture2D(tDiffuse, uv - c * ab).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv + c * ab).b);
+      col *= 1.0 - d * 1.15;
+      col += (fract(sin(dot(vUv * vec2(1931.0, 1093.0) + fract(uTime), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.04;
+      col = col * vec3(0.98, 1.0, 1.06) + vec3(0.002, 0.003, 0.01);
+      gl_FragColor = vec4(col, 1.0);
+    }`
+});
+composer.addPass(finalPass);
 
 const U = {
   uTime: { value: 0 }, uPlayer: { value: new THREE.Vector3() },
@@ -103,6 +131,20 @@ const FOG_GLSL = `uniform vec3 uFogC; uniform float uFogD; varying float vFogDep
   vec3 applyFog(vec3 c){ float f = 1.0 - exp(-uFogD*uFogD*vFogDepth*vFogDepth); return mix(c, uFogC, clamp(f,0.0,1.0)); }`;
 
 scene.add(new THREE.AmbientLight(0x3a4266, 0.6));
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(220, 48, 24), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `varying vec3 vP;
+    float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    void main(){
+      float y = vP.y;
+      vec3 col = mix(vec3(0.05, 0.06, 0.16), vec3(0.012, 0.012, 0.024), smoothstep(-0.02, 0.45, y));
+      col += vec3(0.25, 0.3, 0.8) * exp(-abs(y) * 18.0) * 0.18;
+      vec3 q = floor(vP * 260.0); float st = step(0.9975, h(q)) * smoothstep(0.05, 0.4, y);
+      col += vec3(0.85, 0.9, 1.0) * st * (0.5 + 0.5 * h(q + 1.0));
+      gl_FragColor = vec4(col, 1.0);
+    }`
+})));
 scene.add(new THREE.HemisphereLight(0x20264a, 0x000000, 0.5));
 
 // Texture de lueur (pour les sprites)
@@ -167,7 +209,7 @@ const screenMat = (tex, size, color, refl) => new THREE.ShaderMaterial({
       col *= 0.93 + 0.07 * sin(vUv.y * 520.0 - uTime * 5.0);
       vec2 e2 = min(vUv, 1.0 - vUv) * uSize; float e = min(e2.x, e2.y);
       col += uColor * smoothstep(0.1, 0.0, e) * (0.6 + 0.9 * uNear);
-      col *= 0.72 + 0.45 * uNear;
+      col *= 0.62 + 0.3 * uNear;
       if (uRefl > 0.5) col *= 0.5 * pow(1.0 - vUv.y, 1.6);
       gl_FragColor = vec4(applyFog(col), 1.0);
     }`
@@ -184,11 +226,18 @@ const labelsBox = $('.labels');
 const addLabel = (place, pos, title, sub, cls = '') => {
   const el = document.createElement('div');
   el.className = 'label ' + cls;
-  el.innerHTML = `<b></b>${sub ? '<span></span>' : ''}`;
+  el.innerHTML = `<b></b>${sub ? '<span></span>' : ''}${cls ? '' : '<button type="button" class="label__go"><span></span><b aria-hidden="true">↗</b></button>'}`;
+  const go = el.querySelector('.label__go');
+  if (go) {
+    go.style.setProperty('--c', place.color);
+    go.querySelector('span').textContent = place.type === 'link' ? 'Ouvrir' : 'Entrer';
+    go.setAttribute('aria-label', `${place.type === 'link' ? 'Ouvrir' : 'Entrer dans'} ${title}`);
+    go.addEventListener('click', (e) => { e.stopPropagation(); enter(place); });
+  }
   el.querySelector('b').textContent = title;
   if (sub) el.querySelector('span').textContent = sub;
   labelsBox.appendChild(el);
-  labels.push({ el, pos, place });
+  labels.push({ el, pos, place, base: cls ? null : place.pos.clone().setY(0.4) });
 };
 
 const groundRing = (place, r = 2.4, opacity = 0.5) => {
@@ -223,7 +272,14 @@ PLACES.forEach((pl) => {
     pl.uni = [mat.uniforms, rmat.uniforms];
     pl.focus = screen.position.clone();
     const phase = Math.random() * 6;
-    animated.push((t) => { const y = baseY + Math.sin(t * 0.8 + phase) * 0.12; screen.position.y = y; refl.position.y = -y; glow.material.opacity = 0.1 + 0.18 * mat.uniforms.uNear.value; });
+    let rot = screen.rotation.y;
+    animated.push((t) => {
+      const y = baseY + Math.sin(t * 0.8 + phase) * 0.12; screen.position.y = y; refl.position.y = -y;
+      const goal = Math.atan2(ball.position.x - pl.pos.x, ball.position.z - pl.pos.z);
+      let dr = goal - rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); rot += dr * 0.04;
+      screen.rotation.set(0, rot, 0); refl.rotation.set(0, rot, 0);
+      glow.material.opacity = 0.08 + 0.2 * mat.uniforms.uNear.value;
+    });
     interactive.push({ mesh: screen, place: pl });
     addLabel(pl, new THREE.Vector3(pl.pos.x, h + 1.6, pl.pos.z), pl.name, pl.project.kicker);
   }
@@ -247,7 +303,7 @@ PLACES.forEach((pl) => {
     const g = new THREE.Group(); g.position.copy(pl.pos); face(g); scene.add(g); g.updateMatrixWorld(true);
     const data = [['Lancement', '1 490 €', 3.4], ['Signature', '3 900 €', 5.2], ['Immersif', 'Sur devis', 4.2]];
     data.forEach(([n, price, hgt], k) => {
-      const box = new THREE.Mesh(new THREE.BoxGeometry(1.7, hgt, 0.7), new THREE.MeshStandardMaterial({ color: 0x0f1020, roughness: 0.35, metalness: 0.7, emissive: 0x0a0d2a }));
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.7, hgt, 0.7), new THREE.MeshStandardMaterial({ color: 0x1a1d36, roughness: 0.6, metalness: 0.25, emissive: 0x0a0d2a }));
       box.position.set((k - 1) * 3.1, hgt / 2, 0);
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: k === 1 ? 0xffffff : 0x9fb0ff }));
       edges.position.copy(box.position);
@@ -313,6 +369,30 @@ PLACES.forEach((pl) => {
   }
 });
 
+/* ---------- Faisceaux de lumière (visibles de loin) ---------- */
+PLACES.forEach((pl) => {
+  const H = pl.type === 'project' ? 26 : 22;
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(pl.type === 'project' ? 1.6 : 1.2, pl.type === 'project' ? 3.6 : 3.0, H, 40, 1, true),
+    new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms: { uColor: { value: new THREE.Color(pl.color) }, uGlow: { value: 0 }, uTime: U.uTime },
+      vertexShader: `varying vec2 vUv; varying float vRim;
+        void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0);
+          vec3 n = normalize(normalMatrix * normal); vRim = abs(dot(n, normalize(-mv.xyz)));
+          gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform vec3 uColor; uniform float uGlow; uniform float uTime; varying vec2 vUv; varying float vRim;
+        void main(){
+          float a = pow(1.0 - vUv.y, 1.8) * pow(vRim, 2.5);
+          a *= 0.85 + 0.15 * sin(vUv.y * 30.0 - uTime * 2.0);
+          gl_FragColor = vec4(uColor * a * (0.16 + 0.3 * uGlow), 1.0);
+        }`
+    }));
+  beam.position.set(pl.pos.x, H / 2, pl.pos.z);
+  scene.add(beam);
+  pl.beam = beam.material.uniforms;
+  pl.glowV = 0;
+});
+
 /* ---------- Chemins lumineux ---------- */
 (() => {
   const pts = [], cols = [];
@@ -345,7 +425,7 @@ PLACES.forEach((pl) => {
 /* ---------- Décor : colonnes, lampes, poussière ---------- */
 (() => {
   const N = 240, dummy = new THREE.Object3D();
-  const cols = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x0c0d16, roughness: 0.5, metalness: 0.5 }), N);
+  const cols = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x23263c, roughness: 0.45, metalness: 0.3, emissive: 0x05060e }), N);
   const lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0x9fb0ff }), N);
   let k = 0, tries = 0, l = 0;
   while (k < N && tries < 6000) {
@@ -430,7 +510,7 @@ marker.position.y = 0.03; scene.add(marker);
 /* ---------------------------------------------------------- */
 /*  Caméra                                                     */
 /* ---------------------------------------------------------- */
-const cam = { dist: 85, targetDist: 22, yaw: 0, targetYaw: 0, pitch: 1.38, look: player.pos.clone() };
+const cam = { dist: 85, targetDist: 19, yaw: 0, targetYaw: 0, pitch: 1.38, look: player.pos.clone() };
 const camGoal = new THREE.Vector3();
 const placeCamera = (instant) => {
   const off = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)).multiplyScalar(cam.dist);
@@ -443,6 +523,8 @@ const placeCamera = (instant) => {
 const resize = () => {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
+  composer.setSize(w, h);
+  bloom.resolution.set(w / 2, h / 2);
   camera.aspect = w / h;
   camera.fov = w < h ? 58 : 45;
   camera.updateProjectionMatrix();
@@ -506,50 +588,55 @@ const sound = (() => {
 /* ---------------------------------------------------------- */
 const toast = (msg) => { const t = $('.toast'); t.textContent = msg; t.classList.add('is-on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('is-on'), 2200); };
 
-const destOrder = ['manifeste', ...PROJECTS.map((p) => p.id), 'offres', 'methode', 'contact'];
-const destList = $('.dest__list');
-destOrder.forEach((id) => {
-  const pl = byId(id);
-  const li = document.createElement('li');
-  li.innerHTML = '<button type="button"><i></i><span></span><small></small></button>';
-  const b = li.querySelector('button');
-  b.style.setProperty('--c', pl.color);
-  b.querySelector('span').textContent = pl.name;
-  b.querySelector('small').textContent = pl.type === 'project' ? 'Projet' : '';
-  b.addEventListener('click', () => walkTo(pl.stand, pl));
-  b.dataset.id = id;
-  destList.appendChild(li);
-});
+// Dock de destinations
+let projectCursor = -1;
+$$('.dock button').forEach((b) => b.addEventListener('click', () => {
+  const id = b.dataset.dock;
+  if (id === 'projets') {
+    const cur = nearPlace && nearPlace.type === 'project' ? PROJECTS.findIndex((p) => p.id === nearPlace.id) : projectCursor;
+    projectCursor = (cur + 1) % PROJECTS.length;
+    const pl = byId(PROJECTS[projectCursor].id); walkTo(pl.stand, pl);
+  } else { const pl = byId(id); walkTo(pl.stand, pl); }
+}));
 
-const near = $('.near');
-let nearPlace = null;
+// Guide en 3 étapes
+const coarse = matchMedia('(pointer: coarse)').matches;
+if (coarse) $('.js-step-move').textContent = 'Touchez le sol pour avancer';
+const guide = $('.guide');
+const steps = { move: false, near: false, enter: false };
+const updateGuide = () => {
+  let current = null;
+  $$('li', guide).forEach((li) => {
+    const done = steps[li.dataset.step];
+    li.classList.toggle('is-done', done);
+    li.classList.toggle('is-current', !done && !current && (current = li));
+  });
+  if (steps.move && steps.near && steps.enter) setTimeout(() => guide.classList.add('is-done'), 1600);
+};
+const stepDone = (k) => { if (!steps[k]) { steps[k] = true; updateGuide(); } };
+updateGuide();
+guide.style.opacity = 0;
+
+let nearPlace = null, hoverPlace = null;
 const setNear = (pl) => {
   if (pl === nearPlace) return;
   nearPlace = pl;
-  PLACES.forEach((p) => {
-    const on = p === pl;
-    p.uni && p.uni.forEach((u) => gsap.to(u.uNear, { value: on ? 1 : 0, duration: 0.8, ease: 'power2.out' }));
-    p.ring && gsap.to(p.ring.material, { opacity: on ? 0.9 : 0.35, duration: 0.6 });
-  });
-  labels.forEach((l) => l.el.classList.toggle('is-near', l.place === pl));
-  $$('button', destList).forEach((b) => b.classList.toggle('is-near', pl && b.dataset.id === pl.id));
-  if (!pl) { near.classList.remove('is-on'); return; }
-  $('.near__kicker').textContent = pl.kicker;
-  $('.near__name').textContent = pl.name;
-  $('.near__sub').textContent = pl.sub;
-  const th = $('.near__thumb');
-  th.style.setProperty('--glow', pl.color);
-  th.style.background = pl.thumb ? `center / cover no-repeat url("${pl.thumb}")` : `radial-gradient(circle at 35% 35%, #fff 0 8%, ${pl.color} 30%, #0b0b14 75%)`;
-  $('.near__go span').textContent = pl.type === 'link' ? 'Ouvrir' : 'Entrer';
-  near.classList.add('is-on');
+  labels.forEach((l) => l.el.classList.toggle('is-near', l.place === pl && !l.el.classList.contains('label--small')));
+  const cat = pl ? (pl.type === 'project' ? 'projets' : pl.id) : null;
+  $$('.dock button').forEach((b) => b.classList.toggle('is-on', b.dataset.dock === cat));
+  if (!pl) return;
+  stepDone('near');
   sound.blip(660, 0.05, 0.25); setTimeout(() => sound.blip(990, 0.04, 0.3), 90);
 };
-$('.near__go').addEventListener('click', () => nearPlace && enter(nearPlace));
 
-const hint = $('.hint');
-let hintStage = 0;
-const showHint = (txt) => { $('.js-hint').textContent = txt; hint.classList.add('is-on'); };
-const hideHint = () => hint.classList.remove('is-on');
+// Flèches vers les lieux hors champ
+const wpBox = $('.waypoints');
+PLACES.forEach((pl) => {
+  const el = document.createElement('div'); el.className = 'wp';
+  el.innerHTML = '<i>→</i><span></span>'; el.querySelector('span').textContent = pl.name;
+  el.style.setProperty('--c', pl.color);
+  wpBox.appendChild(el); pl.wp = el; pl.wpArrow = el.querySelector('i');
+});
 
 /* ---------------------------------------------------------- */
 /*  Déplacement                                                */
@@ -568,7 +655,12 @@ function walkTo(p, place = null) {
   gsap.to(marker.material, { opacity: 0.35, duration: 0.8 });
   clickU.uClick.value.copy(t); gsap.fromTo(clickU.uClickT, { value: 0.001 }, { value: 1, duration: 1.1, ease: 'power2.out' });
   sound.blip(520, 0.04);
-  if (hintStage === 0) { hintStage = 1; hideHint(); setTimeout(() => { if (!nearPlace) showHint('Approchez-vous d\'un écran lumineux pour y entrer'); setTimeout(hideHint, 4200); }, 1400); }
+  stepDone('move');
+  if (place) {
+    let goal = Math.atan2(place.dir.x, place.dir.z);
+    let d = goal - cam.targetYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    cam.targetYaw += d;
+  }
 }
 
 /* ---------------------------------------------------------- */
@@ -609,7 +701,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && pointers.size === 2) {
     const [a, b] = [...pointers.values()];
-    cam.targetDist = THREE.MathUtils.clamp(pinch.dist * pinch.d / Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1), 10, 40);
+    cam.targetDist = THREE.MathUtils.clamp(pinch.dist * pinch.d / Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1), 9, 34);
     return;
   }
   if (down) {
@@ -621,6 +713,8 @@ canvas.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse' && started && !busy) {
     const r = pick(e.clientX, e.clientY);
     canvas.classList.toggle('is-hovering', !!(r && r.place));
+    hoverPlace = r && r.place ? r.place : null;
+    labels.forEach((l) => l.el.classList.toggle('is-hover', l.place === hoverPlace));
   }
 });
 const up = (e) => {
@@ -634,11 +728,11 @@ canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); 
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
   if (!started || busy) return;
-  cam.targetDist = THREE.MathUtils.clamp(cam.targetDist * (1 + Math.sign(e.deltaY) * 0.12), 10, 40);
+  cam.targetDist = THREE.MathUtils.clamp(cam.targetDist * (1 + Math.sign(e.deltaY) * 0.12), 9, 34);
 }, { passive: false });
 
-$('.js-zoom-in').addEventListener('click', () => (cam.targetDist = Math.max(10, cam.targetDist * 0.8)));
-$('.js-zoom-out').addEventListener('click', () => (cam.targetDist = Math.min(40, cam.targetDist * 1.25)));
+$('.js-zoom-in').addEventListener('click', () => (cam.targetDist = Math.max(9, cam.targetDist * 0.8)));
+$('.js-zoom-out').addEventListener('click', () => (cam.targetDist = Math.min(34, cam.targetDist * 1.25)));
 $('.js-recenter').addEventListener('click', () => { cam.targetYaw = Math.round(cam.targetYaw / (Math.PI * 2)) * Math.PI * 2; walkTo(new THREE.Vector3(0, 0, 13)); });
 
 window.addEventListener('keydown', (e) => {
@@ -838,12 +932,15 @@ let currentPlace = null;
 function enter(place) {
   if (busy || panelOpen) return;
   busy = true;
+  stepDone('enter');
   setNear(null);
-  hideHint();
   const v = (place.focus || place.pos).clone().project(camera);
+  v.x = THREE.MathUtils.clamp(v.x, -0.9, 0.9); v.y = THREE.MathUtils.clamp(v.y, -0.9, 0.9);
   const x = (v.x * 0.5 + 0.5) * window.innerWidth, y = (-v.y * 0.5 + 0.5) * window.innerHeight;
   portal.style.setProperty('--x', `${x}px`); portal.style.setProperty('--y', `${y}px`);
   portal.style.setProperty('--pc', place.color);
+  portal.style.backgroundImage = place.thumb ? `url("${place.thumb}")` : '';
+  portal.classList.toggle('portal--img', !!place.thumb);
   portal.style.opacity = 1;
   sound.whoosh(true);
   savedDist = cam.targetDist;
@@ -865,6 +962,7 @@ function enter(place) {
     .to(cam, { targetYaw: cam.yaw + dy, yaw: cam.yaw + dy, duration: 0.6, ease: 'power2.inOut' }, 0)
     .to(cam, { dist: 7, targetDist: 7, pitch: 0.35, duration: 1.1, ease: 'power3.in' }, 0)
     .to(camera, { fov: baseFov + 45, duration: 1.1, ease: 'power3.in', onUpdate: () => camera.updateProjectionMatrix() }, 0)
+    .to(finalPass.uniforms.uWarp, { value: 1, duration: 1.1, ease: 'power3.in' }, 0)
     .to(st, { r: 150, duration: 0.7, ease: 'power2.in', onUpdate: () => { portal.style.clipPath = `circle(${st.r}% at ${x}px ${y}px)`; } }, 0.55);
 }
 
@@ -879,7 +977,8 @@ function exit() {
     .to(content, { opacity: 0, duration: 0.3 }, 0)
     .add(() => { panel.hidden = true; panelOpen = false; }, 0.3)
     .to(st, { r: 0, duration: 0.9, ease: 'power3.out', onUpdate: () => { portal.style.clipPath = `circle(${st.r}% at 50% 50%)`; } }, 0.3)
-    .fromTo(cam, { dist: 7, pitch: 0.35 }, { dist: savedDist, targetDist: savedDist, pitch: 0.86, duration: 1.4, ease: 'expo.out' }, 0.3)
+    .fromTo(cam, { dist: 7, pitch: 0.35 }, { dist: savedDist, targetDist: savedDist, pitch: 0.62, duration: 1.4, ease: 'expo.out' }, 0.3)
+    .to(finalPass.uniforms.uWarp, { value: 0, duration: 1.2, ease: 'expo.out' }, 0.3)
     .fromTo(camera, { fov: baseFov + 45 }, { fov: baseFov, duration: 1.4, ease: 'expo.out', onUpdate: () => camera.updateProjectionMatrix() }, 0.3);
 }
 $('.panel__back').addEventListener('click', exit);
@@ -893,7 +992,7 @@ let frame = 0;
 const loop = () => {
   requestAnimationFrame(loop);
   if (document.hidden || paused) { clock.getDelta(); return; }
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const dt = Math.min(clock.getDelta(), 0.1);
   const t = clock.elapsedTime;
   U.uTime.value = t;
 
@@ -927,12 +1026,40 @@ const loop = () => {
   let best = null, bd = Infinity;
   PLACES.forEach((p) => { const dd = Math.hypot(p.pos.x - player.pos.x, p.pos.z - player.pos.z); if (dd < p.near && dd < bd) { bd = dd; best = p; } });
   if (!busy && started) setNear(best);
+  PLACES.forEach((p) => {
+    const goal = p === nearPlace ? 1 : p === hoverPlace ? 0.6 : 0;
+    p.glowV += (goal - p.glowV) * 0.08;
+    p.uni && p.uni.forEach((u) => (u.uNear.value = p.glowV));
+    if (p.beam) p.beam.uGlow.value = p.glowV;
+    if (p.ring) p.ring.material.opacity = 0.3 + 0.6 * p.glowV;
+  });
 
   // étiquettes
   const W = window.innerWidth, H = window.innerHeight;
+  // flèches vers les lieux hors champ (les 5 plus proches)
+  const off = [];
+  PLACES.forEach((p) => {
+    tmp.copy(p.focus || p.pos).project(camera);
+    const behind = tmp.z > 1;
+    const inside = !behind && Math.abs(tmp.x) < 0.95 && Math.abs(tmp.y) < 0.95;
+    if (inside || !started || panelOpen) { p.wp.style.opacity = 0; return; }
+    let x = tmp.x, y = tmp.y; if (behind) { x = -x; y = -y; }
+    const m = Math.max(Math.abs(x), Math.abs(y)) || 1; x /= m; y /= m;
+    off.push({ p, x, y, d: Math.hypot(p.pos.x - player.pos.x, p.pos.z - player.pos.z) });
+  });
+  off.sort((a, b) => a.d - b.d);
+  off.forEach((o, i) => {
+    if (i >= 4) { o.p.wp.style.opacity = 0; return; }
+    const px = THREE.MathUtils.clamp(W / 2 + o.x * W / 2, 90, W - 130), py = THREE.MathUtils.clamp(H / 2 - o.y * H / 2, 90, H - 190);
+    o.p.wp.style.opacity = 1;
+    o.p.wp.style.transform = `translate(${px}px, ${py}px)`;
+    o.p.wpArrow.style.transform = `rotate(${Math.atan2(-o.y, o.x)}rad)`;
+  });
+
   labels.forEach((l) => {
-    tmp.copy(l.pos).project(camera);
-    const dist = camera.position.distanceTo(l.pos);
+    const anchor = l.el.classList.contains('is-near') && l.base ? l.base : l.pos;
+    tmp.copy(anchor).project(camera);
+    const dist = camera.position.distanceTo(anchor);
     const vis = tmp.z < 1 && dist < 70 && started && !panelOpen;
     if (!vis) { l.el.style.opacity = 0; return; }
     const small = l.el.classList.contains('label--small');
@@ -942,7 +1069,8 @@ const loop = () => {
   });
 
   if (frame++ % 2 === 0) drawMap();
-  renderer.render(scene, camera);
+  finalPass.uniforms.uTime.value = t;
+  composer.render();
 };
 
 /* ---------------------------------------------------------- */
@@ -983,12 +1111,11 @@ goBtn.addEventListener('click', () => {
   gsap.timeline({
     onComplete: () => {
       $('.intro').remove(); started = true;
-      showHint('Cliquez sur le sol pour vous déplacer');
-      setTimeout(() => { if (hintStage === 0) showHint('Ou choisissez une destination dans la liste'); }, 6000);
+      gsap.to(guide, { opacity: 1, duration: 0.8 });
     }
   })
     .to('.intro__mid', { y: -40, autoAlpha: 0, duration: 0.6, ease: 'power2.in' })
     .to('.intro', { autoAlpha: 0, duration: 0.8 }, '-=0.1')
-    .to(cam, { dist: 22, pitch: 0.86, duration: reduce ? 0.1 : 3, ease: 'expo.inOut' }, 0.2)
-    .from('.hud__top, .dest, .minimap, .zoom', { autoAlpha: 0, y: 16, duration: 1, stagger: 0.06, ease: 'power3.out', clearProps: 'opacity,visibility,transform' }, 1.6);
+    .to(cam, { dist: 19, pitch: 0.62, duration: reduce ? 0.1 : 3, ease: 'expo.inOut' }, 0.2)
+    .from('.hud__top, .dock, .minimap, .zoom', { autoAlpha: 0, y: 16, duration: 1, stagger: 0.06, ease: 'power3.out', clearProps: 'opacity,visibility,transform' }, 1.6);
 });

@@ -91,7 +91,7 @@ const FRAG_REEL = /* glsl */`
     vec3 a = vec3(texture2D(uTex1, cover(uv1 + vec2(s,0), uRes, uImg1)).r, texture2D(uTex1, cover(uv1, uRes, uImg1)).g, texture2D(uTex1, cover(uv1 - vec2(s,0), uRes, uImg1)).b);
     vec3 b = vec3(texture2D(uTex2, cover(uv2 + vec2(s,0), uRes, uImg2)).r, texture2D(uTex2, cover(uv2, uRes, uImg2)).g, texture2D(uTex2, cover(uv2 - vec2(s,0), uRes, uImg2)).b);
     vec3 col = mix(a, b, mask);
-    col += edge * vec3(0.13, 0.2, 1.0) * 0.6;                     // liseré cobalt pendant la transition
+    col += edge * vec3(0.55, 0.62, 1.0) * 0.6;                     // liseré cobalt pendant la transition
     col *= 1.0 - 0.45 * smoothstep(0.45, 0.0, vUv.y);             // lisibilité du texte en bas
     col *= 1.0 - 0.25 * smoothstep(0.8, 1.0, vUv.y);
     gl_FragColor = vec4(col, roundMask());
@@ -167,7 +167,7 @@ export async function createGL(canvas, { onProgress, reduce = false } = {}) {
       frag = FRAG_REEL;
     } else if (type === 'flow') {
       Object.assign(u, {
-        uC1: { value: new THREE.Color('#0c0c11') }, uC2: { value: new THREE.Color('#2133ff') }, uC3: { value: new THREE.Color('#b8c1ff') }
+        uC1: { value: new THREE.Color('#05050a') }, uC2: { value: new THREE.Color('#2a36a8') }, uC3: { value: new THREE.Color('#c9d2ff') }
       });
       frag = FRAG_FLOW;
     } else continue;

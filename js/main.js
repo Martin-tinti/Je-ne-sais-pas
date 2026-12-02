@@ -7,9 +7,9 @@ const CONTACT_EMAIL = 'contact@votre-domaine.fr';
 
 // Couleurs de chaque ambiance de section
 const THEMES = {
-  blue:  { '--bg': '#2133ff', '--fg': '#f4f1ea', '--muted': 'rgba(244,241,234,0.78)', '--line': 'rgba(244,241,234,0.28)', '--surface': 'rgba(255,255,255,0.1)',  '--accent': '#f4f1ea', '--accent-fg': '#2133ff' },
-  cream: { '--bg': '#efe9dc', '--fg': '#0c0c11', '--muted': 'rgba(12,12,17,0.68)',    '--line': 'rgba(12,12,17,0.16)',    '--surface': 'rgba(239,233,220,0.7)', '--accent': '#2133ff', '--accent-fg': '#efe9dc' },
-  ink:   { '--bg': '#0c0c11', '--fg': '#f4f1ea', '--muted': 'rgba(244,241,234,0.66)', '--line': 'rgba(244,241,234,0.18)', '--surface': 'rgba(255,255,255,0.07)', '--accent': '#f4f1ea', '--accent-fg': '#0c0c11' }
+  blue:  { '--bg': '#05050a', '--fg': '#f2f0ea', '--muted': 'rgba(242,240,234,0.68)', '--line': 'rgba(242,240,234,0.16)', '--surface': 'rgba(255,255,255,0.06)', '--accent': '#f2f0ea', '--accent-fg': '#05050a' },
+  cream: { '--bg': '#0b0b13', '--fg': '#f2f0ea', '--muted': 'rgba(242,240,234,0.66)', '--line': 'rgba(242,240,234,0.14)', '--surface': 'rgba(255,255,255,0.06)', '--accent': '#dfe6ff', '--accent-fg': '#05050a' },
+  ink:   { '--bg': '#05050a', '--fg': '#f2f0ea', '--muted': 'rgba(242,240,234,0.66)', '--line': 'rgba(242,240,234,0.16)', '--surface': 'rgba(255,255,255,0.06)', '--accent': '#f2f0ea', '--accent-fg': '#05050a' }
 };
 
 // Toujours démarrer en haut de la page

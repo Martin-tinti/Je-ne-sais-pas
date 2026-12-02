@@ -14,14 +14,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/world.css" />
-  <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
+  <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js", "three/addons/": "./js/vendor/addons/" } }</script>
 </head>
 <body>
 
   <canvas class="world" aria-label="Monde 3D du studio : cliquez sur le sol pour vous déplacer"></canvas>
 
   <!-- Étiquettes des lieux (positionnées sur la 3D) -->
-  <div class="labels" aria-hidden="true"></div>
+  <div class="labels"></div>
+  <div class="waypoints" aria-hidden="true"></div>
 
   <!-- ===== Interface ===== -->
   <div class="hud">
@@ -32,11 +33,6 @@
         <a class="chip chip--light" href="site.html">Version classique</a>
       </div>
     </header>
-
-    <nav class="dest" aria-label="Destinations">
-      <p class="dest__title mono">Aller à</p>
-      <ul class="dest__list"></ul>
-    </nav>
 
     <div class="minimap" title="Carte : touchez un endroit pour y aller">
       <canvas width="300" height="300" aria-label="Mini-carte"></canvas>
@@ -49,13 +45,19 @@
       <button type="button" class="zoom__b js-recenter" aria-label="Revenir à la place centrale">⌖</button>
     </div>
 
-    <div class="hint" role="status"><span class="hint__ring" aria-hidden="true"></span><span class="js-hint">Cliquez sur le sol pour vous déplacer</span></div>
+    <ol class="guide" aria-label="Comment visiter">
+      <li data-step="move"><i></i><span class="js-step-move">Cliquez sur le sol pour avancer</span></li>
+      <li data-step="near"><i></i><span>Approchez-vous d'un faisceau de lumière</span></li>
+      <li data-step="enter"><i></i><span>Appuyez sur « Entrer »</span></li>
+    </ol>
 
-    <div class="near" role="dialog" aria-live="polite" aria-label="Lieu à proximité">
-      <div class="near__thumb"></div>
-      <div class="near__txt"><p class="near__kicker mono"></p><p class="near__name"></p><p class="near__sub"></p></div>
-      <button type="button" class="near__go"><span>Entrer</span><b aria-hidden="true">↗</b></button>
-    </div>
+    <nav class="dock" aria-label="Destinations">
+      <button type="button" data-dock="projets"><i style="--c:#f2a54a"></i>Projets</button>
+      <button type="button" data-dock="manifeste"><i style="--c:#dfe6ff"></i>Studio</button>
+      <button type="button" data-dock="offres"><i style="--c:#9fb0ff"></i>Offres</button>
+      <button type="button" data-dock="methode"><i style="--c:#b6f0ff"></i>Méthode</button>
+      <button type="button" data-dock="contact"><i style="--c:#c9b6ff"></i>Contact</button>
+    </nav>
   </div>
 
   <!-- ===== Portail + pages des lieux ===== -->
