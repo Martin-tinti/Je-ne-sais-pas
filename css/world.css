@@ -310,3 +310,19 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .portal.portal--img::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(255,255,255,.55), transparent 35%), linear-gradient(180deg, transparent 50%, #08080d); }
 .label .label__go span { font: 600 16px var(--sans); color: inherit; letter-spacing: 0; text-transform: none; }
 .label .label__go b { font-size: 14px; text-shadow: none; color: var(--fg); letter-spacing: 0; }
+
+/* ---------- Version épurée ---------- */
+.label b { font-weight: 500; font-size: 15px; letter-spacing: -.01em; }
+.label span { opacity: 0; transition: opacity .4s; }
+.label.is-near span, .label.is-hover span { opacity: 1; }
+.label::after { height: 12px; opacity: .6; }
+.wp { padding: 0; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.wp span { display: none; }
+.wp i { width: 22px; height: 22px; background: rgba(233,229,221,.14); color: var(--fg); border: 1px solid rgba(233,229,221,.3); font-size: 11px; box-shadow: 0 0 0 4px rgba(0,0,0,.15); }
+.wp i::after { content: ""; position: absolute; }
+.guide { gap: 2px; padding: 4px; }
+.guide li { padding: 6px 12px 6px 6px; font-size: 13px; }
+.guide li:not(.is-current) { display: none; }
+.dock { padding: 4px; }
+.dock button { height: 38px; font-size: 14px; }
+.dock i { box-shadow: none; }

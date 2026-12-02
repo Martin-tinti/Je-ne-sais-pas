@@ -2,10 +2,10 @@
 
 Site d'un studio de création web en deux versions :
 
-- **`index.html` — l'île 3D** : une boule de lumière roule (vraie physique) sur une île flottante la nuit.
+- **`index.html` — l'île 3D** : galerie de sculptures en porcelaine sur une île flottante la nuit ; une boule de lumière y roule (vraie physique).
   Clic / toucher pour s'y rendre, flèches ou ZQSD pour la piloter, Espace pour sauter ; on renverse les
   tonneaux et les caisses. Les projets sont des écrans sur socles ; près d'un lieu, un bouton « Entrer »
-  ouvre un portail vers sa page. Mini-carte, barre de destinations, guide, qualité automatique.
+  ouvre un portail vers sa page. Barre de destinations, guide, qualité automatique.
 - **`site.html` — la version classique** : tout le site sur une page, avec shaders sur les photos.
 
 ## Voir le site en local
@@ -27,7 +27,7 @@ Puis ouvrir http://localhost:8000
 ## Structure
 
 - `index.html`, `css/world.css`, `js/world.js` — l'île 3D
-- `assets/3d/`, `assets/tex/`, `assets/hdr/` — modèles, textures et éclairage 3D
+- `assets/3d/`, `assets/hdr/` — modèles et éclairage 3D
 - `site.html` — la version classique
 - `css/style.css` — styles
 - `js/main.js` — animations, vitrine, son, formulaire
@@ -53,9 +53,8 @@ commercial, selon la [licence Unsplash](https://unsplash.com/license) :
 
 ## Crédits 3D
 
-Modèles 3D, textures et éclairage HDRI : [Poly Haven](https://polyhaven.com), licence
-[CC0](https://polyhaven.com/license) (domaine public, usage commercial libre). Textures des modèles réduites à 512 px.
+Modèles 3D et éclairage HDRI : [Poly Haven](https://polyhaven.com), licence
+[CC0](https://polyhaven.com/license) (domaine public, usage commercial libre). Les modèles sont affichés
+dans une matière porcelaine unique.
 
-Modèles : quiver_tree_01, Lantern_01, Barrel_01, old_military_crate, painted_wooden_bench, rock_07,
-namaqualand_boulder_02, fern_02, ceramic_vase_01, dead_tree_trunk. Textures : aerial_grass_rock, cliff_side.
-HDRI : kloppenheim_07_puresky.
+Modèles : Barrel_01, painted_wooden_bench, namaqualand_boulder_02, ceramic_vase_01. HDRI : kloppenheim_07_puresky.
