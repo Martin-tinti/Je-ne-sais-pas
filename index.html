@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Studio Tinti — Sites web qui font parler d'eux</title>
+  <meta name="description" content="Studio de création de sites web sur mesure : design, développement, motion et expériences immersives." />
+  <meta name="theme-color" content="#0b0b0c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="is-loading">
+
+  <!-- Préchargeur -->
+  <div class="loader" aria-hidden="true">
+    <div class="loader__brand">Studio Tinti</div>
+    <div class="loader__count">000</div>
+    <div class="loader__bar"><span></span></div>
+  </div>
+
+  <!-- Curseur personnalisé -->
+  <div class="cursor" aria-hidden="true"><span class="cursor__label"></span></div>
+
+  <!-- Grain -->
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a href="#top" class="nav__logo" data-cursor>Tinti<sup>®</sup></a>
+    <nav class="nav__links" aria-label="Navigation principale">
+      <a href="#services" data-cursor>Services</a>
+      <a href="#projets" data-cursor>Projets</a>
+      <a href="#offres" data-cursor>Offres</a>
+      <a href="#faq" data-cursor>FAQ</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__clock" aria-label="Heure locale à Paris"><span class="dot"></span> Paris <span class="js-clock">--:--</span></span>
+      <a href="#contact" class="btn btn--small magnetic" data-cursor><span>Lancer un projet</span></a>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- HERO -->
+    <section class="hero">
+      <canvas class="hero__gl" aria-hidden="true"></canvas>
+      <div class="hero__inner">
+        <p class="hero__kicker"><span class="line"><span>Studio de création web — Disponible pour 2027</span></span></p>
+        <h1 class="hero__title">
+          <span class="line"><span>Des sites</span></span>
+          <span class="line"><span>qui font <em>parler</em></span></span>
+          <span class="line"><span>d'eux.</span></span>
+        </h1>
+        <div class="hero__meta">
+          <p>Je conçois et développe des sites sur mesure, rapides et mémorables — pour les marques qui refusent de ressembler à tout le monde.</p>
+          <a href="#projets" class="hero__scroll" data-cursor>
+            <span>Défiler</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- MARQUEE -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">
+        <span>Design</span><i>✦</i><span>Développement</span><i>✦</i><span>Motion</span><i>✦</i><span>WebGL</span><i>✦</i><span>SEO</span><i>✦</i><span>E-commerce</span><i>✦</i>
+        <span>Design</span><i>✦</i><span>Développement</span><i>✦</i><span>Motion</span><i>✦</i><span>WebGL</span><i>✦</i><span>SEO</span><i>✦</i><span>E-commerce</span><i>✦</i>
+      </div>
+    </div>
+
+    <!-- MANIFESTE -->
+    <section class="manifesto section">
+      <p class="eyebrow" data-reveal>(01) Manifeste</p>
+      <p class="manifesto__text" data-words>
+        Un site n'est pas une brochure. C'est la première poignée de main avec vos clients. Je fabrique des expériences qui retiennent l'attention, racontent votre histoire et transforment les visiteurs en clients — sans jamais sacrifier la vitesse.
+      </p>
+    </section>
+
+    <!-- SERVICES -->
+    <section class="services section" id="services">
+      <div class="section__head">
+        <p class="eyebrow" data-reveal>(02) Services</p>
+        <h2 class="title split"><span class="line"><span>Ce que je</span></span><span class="line"><span>fabrique.</span></span></h2>
+      </div>
+      <ul class="services__list">
+        <li class="service" data-cursor="Voir">
+          <span class="service__num">01</span>
+          <h3 class="service__name">Sites vitrines</h3>
+          <p class="service__desc">Landing pages et sites de marque pensés pour convertir, avec une direction artistique unique.</p>
+        </li>
+        <li class="service" data-cursor="Voir">
+          <span class="service__num">02</span>
+          <h3 class="service__name">Expériences immersives</h3>
+          <p class="service__desc">WebGL, 3D temps réel, animations au scroll : le genre de site qu'on partage.</p>
+        </li>
+        <li class="service" data-cursor="Voir">
+          <span class="service__num">03</span>
+          <h3 class="service__name">E-commerce</h3>
+          <p class="service__desc">Boutiques rapides et élégantes, du catalogue au paiement, faciles à gérer au quotidien.</p>
+        </li>
+        <li class="service" data-cursor="Voir">
+          <span class="service__num">04</span>
+          <h3 class="service__name">Identité & DA</h3>
+          <p class="service__desc">Logo, typographies, couleurs, ton : une identité cohérente du site jusqu'aux réseaux.</p>
+        </li>
+      </ul>
+    </section>
+
+    <!-- PROJETS (défilement horizontal) -->
+    <section class="work" id="projets">
+      <div class="work__track">
+        <div class="work__intro">
+          <p class="eyebrow">(03) Projets</p>
+          <h2 class="title">Sélection<br/>de concepts.</h2>
+          <p class="work__note">Des explorations créatives pour montrer l'étendue du possible. Le vôtre pourrait être le prochain.</p>
+        </div>
+
+        <article class="card" data-cursor="Explorer">
+          <div class="card__visual card__visual--1">
+            <span class="card__word">Noctis</span>
+            <span class="card__orb"></span>
+          </div>
+          <div class="card__info"><h3>Noctis</h3><p>Maison de parfum — Site de marque</p><span>Concept 2026</span></div>
+        </article>
+
+        <article class="card" data-cursor="Explorer">
+          <div class="card__visual card__visual--2">
+            <span class="card__word">Volta</span>
+            <span class="card__stripes"></span>
+          </div>
+          <div class="card__info"><h3>Volta</h3><p>Mobilité électrique — Expérience 3D</p><span>Concept 2026</span></div>
+        </article>
+
+        <article class="card" data-cursor="Explorer">
+          <div class="card__visual card__visual--3">
+            <span class="card__word">Brume</span>
+            <span class="card__arch"></span>
+          </div>
+          <div class="card__info"><h3>Atelier Brume</h3><p>Céramiste — E-commerce</p><span>Concept 2026</span></div>
+        </article>
+
+        <article class="card" data-cursor="Explorer">
+          <div class="card__visual card__visual--4">
+            <span class="card__word">Orbe</span>
+            <span class="card__grid"></span>
+          </div>
+          <div class="card__info"><h3>Orbe</h3><p>Fintech — Landing page</p><span>Concept 2026</span></div>
+        </article>
+
+        <a href="#contact" class="work__end" data-cursor>
+          <span>Votre projet</span>
+          <span class="work__arrow">→</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- PROCESS -->
+    <section class="process section">
+      <div class="section__head">
+        <p class="eyebrow" data-reveal>(04) Méthode</p>
+        <h2 class="title split"><span class="line"><span>Quatre étapes,</span></span><span class="line"><span>zéro surprise.</span></span></h2>
+      </div>
+      <ol class="steps">
+        <li class="step" data-reveal><span class="step__num">01</span><h3>Écoute</h3><p>On parle de vos objectifs, de vos clients et de ce qui vous rend unique. J'en ressors avec un brief clair.</p></li>
+        <li class="step" data-reveal><span class="step__num">02</span><h3>Direction artistique</h3><p>Moodboard, maquettes, prototypes animés. Vous validez chaque écran avant la moindre ligne de code.</p></li>
+        <li class="step" data-reveal><span class="step__num">03</span><h3>Développement</h3><p>Code sur mesure, optimisé pour la vitesse, le référencement et tous les écrans.</p></li>
+        <li class="step" data-reveal><span class="step__num">04</span><h3>Lancement & suivi</h3><p>Mise en ligne, formation pour gérer votre contenu, puis accompagnement pour faire évoluer le site.</p></li>
+      </ol>
+    </section>
+
+    <!-- ENGAGEMENTS -->
+    <section class="promises section">
+      <div class="promise" data-reveal><span class="promise__num" data-count="100">0</span><p>Score Lighthouse visé sur chaque site livré</p></div>
+      <div class="promise" data-reveal><span class="promise__num"><span data-count="1">0</span>s</span><p>Objectif de chargement de la première page</p></div>
+      <div class="promise" data-reveal><span class="promise__num" data-count="48">0</span><p>Heures max pour répondre à votre demande</p></div>
+    </section>
+
+    <!-- OFFRES -->
+    <section class="offers section" id="offres">
+      <div class="section__head">
+        <p class="eyebrow" data-reveal>(05) Offres</p>
+        <h2 class="title split"><span class="line"><span>Choisissez</span></span><span class="line"><span>votre impact.</span></span></h2>
+      </div>
+      <div class="offers__grid">
+        <article class="offer" data-reveal>
+          <h3>Lancement</h3>
+          <p class="offer__price"><small>dès</small> 1 490 €</p>
+          <p class="offer__lead">Une landing page percutante pour présenter une offre ou un produit.</p>
+          <ul><li>1 page sur mesure</li><li>Animations soignées</li><li>Responsive & SEO de base</li><li>Livraison en 2 semaines</li></ul>
+          <a href="#contact" class="btn btn--ghost magnetic" data-cursor><span>Choisir</span></a>
+        </article>
+        <article class="offer offer--featured" data-reveal>
+          <span class="offer__badge">Le plus demandé</span>
+          <h3>Signature</h3>
+          <p class="offer__price"><small>dès</small> 3 900 €</p>
+          <p class="offer__lead">Un site complet avec une direction artistique qui vous ressemble.</p>
+          <ul><li>Jusqu'à 6 pages</li><li>Direction artistique complète</li><li>Motion design & micro-interactions</li><li>Contenu modifiable par vous</li></ul>
+          <a href="#contact" class="btn magnetic" data-cursor><span>Choisir</span></a>
+        </article>
+        <article class="offer" data-reveal>
+          <h3>Immersif</h3>
+          <p class="offer__price">Sur devis</p>
+          <p class="offer__lead">L'expérience qui marque : 3D, WebGL, storytelling au scroll.</p>
+          <ul><li>Concept créatif dédié</li><li>3D & WebGL temps réel</li><li>Sound design en option</li><li>Pensé pour les prix du web</li></ul>
+          <a href="#contact" class="btn btn--ghost magnetic" data-cursor><span>En parler</span></a>
+        </article>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq section" id="faq">
+      <div class="section__head">
+        <p class="eyebrow" data-reveal>(06) FAQ</p>
+        <h2 class="title split"><span class="line"><span>Questions</span></span><span class="line"><span>fréquentes.</span></span></h2>
+      </div>
+      <div class="faq__list">
+        <details data-reveal><summary data-cursor>Combien de temps faut-il pour créer un site ?</summary><p>De 2 semaines pour une landing page à 6–10 semaines pour une expérience immersive. Un planning précis vous est donné dès le départ.</p></details>
+        <details data-reveal><summary data-cursor>Pourrai-je modifier le contenu moi-même ?</summary><p>Oui. Textes, images et articles se gèrent depuis une interface simple, et une formation est incluse.</p></details>
+        <details data-reveal><summary data-cursor>Le site sera-t-il bien référencé ?</summary><p>Chaque site est construit pour la vitesse et le SEO technique : structure propre, balises, performances, accessibilité.</p></details>
+        <details data-reveal><summary data-cursor>Comment se passe le paiement ?</summary><p>Généralement 40 % au lancement, 30 % à la validation des maquettes et 30 % à la mise en ligne.</p></details>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="contact section" id="contact">
+      <p class="eyebrow" data-reveal>(07) Contact</p>
+      <h2 class="contact__title split">
+        <span class="line"><span>Parlons de</span></span>
+        <span class="line"><span><em>votre</em> projet.</span></span>
+      </h2>
+      <form class="contact__form" data-reveal>
+        <label><span>Nom</span><input name="name" type="text" required autocomplete="name" /></label>
+        <label><span>Email</span><input name="email" type="email" required autocomplete="email" /></label>
+        <label class="full"><span>Budget</span>
+          <select name="budget">
+            <option>Moins de 2 000 €</option><option>2 000 – 5 000 €</option><option>5 000 – 10 000 €</option><option>Plus de 10 000 €</option>
+          </select>
+        </label>
+        <label class="full"><span>Votre projet</span><textarea name="message" rows="4" required></textarea></label>
+        <button type="submit" class="btn btn--big magnetic" data-cursor><span>Envoyer</span></button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__top">
+      <a href="mailto:contact@votre-domaine.fr" class="footer__mail" data-cursor>contact@votre-domaine.fr</a>
+      <div class="footer__links">
+        <a href="#" data-cursor>Instagram</a><a href="#" data-cursor>LinkedIn</a><a href="https://github.com/Martin-tinti" data-cursor>GitHub</a>
+      </div>
+    </div>
+    <div class="footer__big" aria-hidden="true">Tinti</div>
+    <div class="footer__bottom"><span>© <span class="js-year"></span> Studio Tinti</span><a href="#top" data-cursor>Retour en haut ↑</a></div>
+  </footer>
+
+  <script src="js/vendor/gsap.min.js"></script>
+  <script src="js/vendor/ScrollTrigger.min.js"></script>
+  <script src="js/vendor/lenis.min.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
