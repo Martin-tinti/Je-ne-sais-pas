@@ -1,5 +1,5 @@
 /* ==========================================================
-   Studio Tinti — interactions
+   Studio Nuit — version classique
    ========================================================== */
 
 // ➜ Remplacez par votre adresse (elle est aussi dans index.html)
@@ -11,6 +11,10 @@ const THEMES = {
   cream: { '--bg': '#efe9dc', '--fg': '#0c0c11', '--muted': 'rgba(12,12,17,0.68)',    '--line': 'rgba(12,12,17,0.16)',    '--surface': 'rgba(239,233,220,0.7)', '--accent': '#2133ff', '--accent-fg': '#efe9dc' },
   ink:   { '--bg': '#0c0c11', '--fg': '#f4f1ea', '--muted': 'rgba(244,241,234,0.66)', '--line': 'rgba(244,241,234,0.18)', '--surface': 'rgba(255,255,255,0.07)', '--accent': '#f4f1ea', '--accent-fg': '#0c0c11' }
 };
+
+// Toujours démarrer en haut de la page
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+if (!location.hash) window.scrollTo(0, 0);
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -172,6 +176,7 @@ Promise.all([fontsReady, minTime, glPromise]).then(() => {
       $('.loader').remove();
       document.body.classList.remove('is-loading');
       lenis && lenis.start();
+      if (!location.hash) { lenis ? lenis.scrollTo(0, { immediate: true }) : window.scrollTo(0, 0); }
       ScrollTrigger.refresh();
       startReel();
     }
@@ -313,7 +318,7 @@ if (!reduce) {
   const cards = innerWidth > 860 ? $$('.stack__card') : [];
   cards.forEach((card, k) => {
     const next = cards[k + 1]; if (!next) return;
-    gsap.to(card, { scale: 0.92 + k * 0.015, filter: 'brightness(0.75)', ease: 'none', scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 25%', scrub: true } });
+    gsap.to(card, { scale: 0.92 + k * 0.015, ease: 'none', scrollTrigger: { trigger: next, start: 'top bottom', end: 'top 25%', scrub: true } });
   });
 
   gsap.from('.footer__word', { yPercent: 35, ease: 'none', scrollTrigger: { trigger: '.footer', start: 'top bottom', end: 'bottom bottom', scrub: true } });

@@ -72,7 +72,6 @@ main, .footer { position: relative; z-index: 1; }
 .noise {
   position: fixed; inset: -100%; z-index: 60; pointer-events: none; opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain .9s steps(5) infinite;
 }
 @keyframes grain { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-4%,3%); } 50% { transform: translate(3%,-5%); } 75% { transform: translate(-6%,-2%); } }
 
@@ -152,7 +151,7 @@ main, .footer { position: relative; z-index: 1; }
 .menu-open .burger i:first-child { transform: translateY(3.25px) rotate(45deg); }
 .menu-open .burger i:last-child { transform: translateY(-3.25px) rotate(-45deg); }
 @media (max-width: 1080px) {
-  .hdr__nav, .hdr__cta { display: none; }
+  .hdr__nav, .hdr__cta, .hdr__world { display: none; }
   .hdr__menu { display: inline-flex; }
 }
 @media (max-width: 480px) { .hdr__sound-txt { display: none; } .hdr__sound { padding: 0 14px; } }
@@ -416,8 +415,7 @@ html:not(.gl-on) .case:hover .case__media > img { transform: scale(1.05); }
 .cta__form {
   display: grid; grid-template-columns: 1fr 1fr; gap: 26px 32px; max-width: 980px;
   padding: clamp(22px, 3vw, 44px); border-radius: 26px;
-  background: rgba(12,12,17,.55); border: 1px solid var(--line);
-  -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+  background: rgba(12,12,17,.82); border: 1px solid var(--line);
 }
 .field { position: relative; border: 0; min-width: 0; }
 .field--full { grid-column: 1 / -1; }
