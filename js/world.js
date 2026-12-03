@@ -8,7 +8,6 @@
    ========================================================== */
 import * as THREE from 'three';
 import * as CANNON from './vendor/cannon-es.js';
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -22,7 +21,12 @@ const CFG = window.STUDIO_CONFIG || { name: 'Studio Nuit', email: 'contact@votre
 const STUDIO = CFG.name;
 const EMAIL = CFG.email;
 
-const SKY = 0x040b0d;
+const SKY = 0x2a2346;
+// Direction artistique : forêt mystique au coucher du soleil.
+// Le soleil est bas, derrière l'arc des projets : contre-jour, longues ombres, brume rose.
+const SUN_DIR = new THREE.Vector3(-0.32, 0.4, -0.86).normalize();   // lumière (un peu plus haute pour éclairer le sol)
+const SUN_SKY = new THREE.Vector3(-0.3, 0.07, -0.95).normalize();   // disque du soleil, posé sur l'horizon
+const FOG_COL = new THREE.Color(0x9a7584);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
 const small = Math.min(window.innerWidth, window.innerHeight) < 700;
@@ -116,7 +120,7 @@ try {
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.3;
+renderer.toneMappingExposure = 0.98;
 renderer.shadowMap.enabled = quality === 'high';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -153,38 +157,34 @@ const RUNES = `
   }
 `;
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x04100f, 0.014);
+scene.fog = new THREE.FogExp2(FOG_COL.getHex(), 0.0075);
 scene.background = new THREE.Color(SKY);
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: TIME, uDusk: DUSK },
+  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: TIME, uDusk: DUSK, uSun: { value: SUN_SKY } },
   vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform float uTime; uniform float uDusk; varying vec3 vP;
+  fragmentShader: `uniform float uTime; uniform float uDusk; uniform vec3 uSun; varying vec3 vP;
+    ${NOISE}
     float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-    float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-      return mix(mix(mix(h(i), h(i+vec3(1,0,0)), f.x), mix(h(i+vec3(0,1,0)), h(i+vec3(1,1,0)), f.x), f.y),
-                 mix(mix(h(i+vec3(0,0,1)), h(i+vec3(1,0,1)), f.x), mix(h(i+vec3(0,1,1)), h(i+vec3(1,1,1)), f.x), f.y), f.z); }
     void main(){
-      float y = vP.y;
-      vec3 col = mix(vec3(0.03, 0.07, 0.08), vec3(0.008, 0.016, 0.022), smoothstep(-0.05, 0.5, y));
-      col = mix(col, vec3(0.016, 0.04, 0.045), smoothstep(0.0, -0.4, y));
-      vec3 md = normalize(vec3(-0.55, 0.32, -0.77));
-      float mc = dot(vP, md);
-      col += vec3(0.85, 0.95, 1.0) * smoothstep(0.9993, 0.9996, mc) * 1.4;
-      col += vec3(0.35, 0.6, 0.65) * pow(max(mc, 0.0), 120.0) * 0.6 + vec3(0.2, 0.4, 0.45) * pow(max(mc, 0.0), 12.0) * 0.12;
-      vec3 q = floor(vP * 240.0); float st = step(0.9982, h(q));
-      col += vec3(0.85, 0.88, 1.0) * st * (0.3 + 0.9 * h(q + 3.0)) * smoothstep(0.05, 0.35, y);
-      // aurore : rideaux qui ondulent lentement
-      float az = atan(vP.z, vP.x);
-      float curtain = smoothstep(0.06, 0.2, y) * smoothstep(0.55, 0.22, y);
-      float flow = n3(vec3(az * 2.2 + uTime * 0.025, y * 3.0, uTime * 0.03));
-      float rays = pow(n3(vec3(az * 26.0 + flow * 6.0, y * 1.2, uTime * 0.06)), 2.5);
-      float mask = smoothstep(0.35, 0.75, flow);
-      vec3 aur = mix(vec3(0.2, 0.95, 0.75), vec3(0.55, 0.35, 1.0), smoothstep(0.12, 0.45, y));
-      col += aur * curtain * mask * (0.35 + rays) * 0.32 * (1.0 - uDusk * 0.7);
-      // crépuscule : horizon rose et ambré, haut du ciel violet
-      vec3 dusk = mix(vec3(0.55, 0.22, 0.2), vec3(0.14, 0.08, 0.22), smoothstep(-0.05, 0.4, y));
-      dusk += vec3(0.9, 0.45, 0.2) * exp(-abs(y - 0.01) * 14.0) * 0.5;
-      col = mix(col, dusk, uDusk * smoothstep(-0.3, 0.05, y) * 0.85);
+      vec3 d = normalize(vP); float y = d.y;
+      float sd = max(dot(d, uSun), 0.0);
+      // dégradé : indigo au zénith, mauve, puis pêche à l'horizon
+      vec3 zen = vec3(0.13, 0.12, 0.27), mid = vec3(0.48, 0.32, 0.52), hor = vec3(1.0, 0.62, 0.48);
+      vec3 col = mix(hor, mid, smoothstep(0.0, 0.22, y));
+      col = mix(col, zen, smoothstep(0.18, 0.75, y));
+      // sous l'horizon : la brume rose qui rejoint la mer de nuages
+      col = mix(col, vec3(0.72, 0.5, 0.56), smoothstep(0.02, -0.25, y));
+      // halo du soleil, très large et chaud
+      col += vec3(1.0, 0.55, 0.28) * pow(sd, 6.0) * 0.55 + vec3(1.0, 0.78, 0.5) * pow(sd, 48.0) * 0.9;
+      col += vec3(1.0, 0.93, 0.78) * smoothstep(0.9985, 0.9993, sd) * 3.0;
+      // longs nuages effilés, éclairés par dessous
+      vec2 cp = vec2(atan(d.z, d.x) * 2.2, y * 9.0);
+      float cl = fbm(vec2(cp.x * 1.4 + uTime * 0.004, cp.y * 3.2)) * smoothstep(0.02, 0.1, y) * smoothstep(0.42, 0.14, y);
+      cl = smoothstep(0.42, 0.75, cl);
+      vec3 cloudC = mix(vec3(0.42, 0.27, 0.42), vec3(1.0, 0.66, 0.5), pow(sd, 3.0) * 0.8 + 0.2 * smoothstep(0.25, 0.05, y));
+      col = mix(col, cloudC, cl * 0.75);
+      // premières étoiles, très discrètes, tout en haut
+      vec3 q = floor(d * 260.0); col += vec3(1.0, 0.95, 0.9) * step(0.9986, h(q)) * smoothstep(0.45, 0.8, y) * 0.5;
       gl_FragColor = vec4(col, 1.0);
     }`
 })));
@@ -192,7 +192,7 @@ const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 600);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.85, 0.7, 0.55);
+const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.55, 0.75, 0.82);
 bloom.enabled = quality === 'high';
 // Filtre de sécurité : neutralise les valeurs infinies ou invalides avant le halo (sinon le halo les étale en taches noires)
 composer.addPass(new ShaderPass({
@@ -231,9 +231,12 @@ const finalPass = new ShaderPass({
       col = clamp(col, vec3(0.0), vec3(24.0));
       float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = max(mix(vec3(lum), col, 1.1), vec3(0.0));
-      col = col * col * 0.18 + col * 0.92;
-      col *= mix(vec3(0.9, 1.0, 1.05), vec3(1.08, 1.02, 0.94), smoothstep(0.05, 0.9, lum));
-      col *= 1.0 - d * 1.1;
+      // courbe douce, ombres lavande, lumières dorées
+      col = col / (1.0 + col * 0.08);
+      col = mix(col, col * col * (3.0 - 2.0 * col), 0.18);
+      col *= mix(vec3(0.94, 0.9, 1.08), vec3(1.07, 1.0, 0.9), smoothstep(0.08, 0.8, lum));
+      col += vec3(0.03, 0.015, 0.04) * (1.0 - smoothstep(0.0, 0.3, lum));
+      col *= 1.0 - d * 0.9;
       col += (fract(sin(dot(vUv * vec2(1931.0, 1093.0) + fract(uTime), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.012;
       gl_FragColor = vec4(col, 1.0);
     }`
@@ -244,7 +247,7 @@ composer.addPass(new OutputPass());
 const U = { uTime: { value: 0 }, uPlayer: { value: new THREE.Vector3() } };
 // Matières de la galerie : une porcelaine mate pour tous les objets, une pierre sombre pour l'île
 // Pierre ancienne couverte de mousse ; ses runes s'éveillent quand le feu follet approche
-const porcelain = new THREE.MeshStandardMaterial({ color: 0x4a524d, roughness: 0.95 });
+const porcelain = new THREE.MeshStandardMaterial({ color: 0x7a7670, roughness: 0.95 });
 const REVEAL = { value: 0 };
 porcelain.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer, uReveal: REVEAL });
@@ -253,7 +256,7 @@ porcelain.onBeforeCompile = (sh) => {
     .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
   sh.fragmentShader = sh.fragmentShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uTime; uniform vec3 uPlayer; uniform float uReveal;\n' + NOISE + RUNES)
-    .replace('#include <color_fragment>', '#include <color_fragment>\n      float moss = smoothstep(0.45, 0.85, vWN.y) * smoothstep(0.3, 0.7, fbm(vWP.xz * 1.3));\n      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.2, 0.13), moss);\n      diffuseColor.rgb *= 0.75 + 0.35 * fbm(vWP.xy * 2.0 + vWP.z);')
+    .replace('#include <color_fragment>', '#include <color_fragment>\n      float moss = smoothstep(0.45, 0.85, vWN.y) * smoothstep(0.3, 0.7, fbm(vWP.xz * 1.3));\n      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.42, 0.24), moss);\n      diffuseColor.rgb *= 0.75 + 0.35 * fbm(vWP.xy * 2.0 + vWP.z);')
     .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       float dn = fbm(vWP.xz * 0.35) * 0.7 + vWP.y * 0.08;
       float rv = uReveal * 1.25 - 0.1;
@@ -264,7 +267,7 @@ porcelain.onBeforeCompile = (sh) => {
       float awake = exp(-distance(vWP, uPlayer) * 0.22);
       float rn = runes(vWP, vWN) * (1.6 * awake * awake) * (0.8 + 0.2 * sin(uTime * 2.0 + vWP.x));
       totalEmissiveRadiance += vec3(0.3, 1.0, 0.85) * rn;
-      totalEmissiveRadiance += vec3(0.25, 0.6, 0.6) * fres * 0.12;
+      totalEmissiveRadiance += vec3(1.0, 0.6, 0.45) * fres * 0.1;
       totalEmissiveRadiance += vec3(0.4, 1.0, 0.85) * smoothstep(0.08, 0.0, rv - dn) * 3.0 * step(rv, 1.1);`);
 };
 
@@ -298,23 +301,28 @@ const pbr = (name, repeat, extra = {}) => {
   });
 };
 
-/* ---------- Ciel de nuit (HDRI) ---------- */
-new RGBELoader(manager).load('assets/hdr/night.hdr', (hdr) => {
-  hdr.mapping = THREE.EquirectangularReflectionMapping;
+/* ---------- Reflets : environnement généré à partir du ciel ---------- */
+{
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uSun: { value: SUN_SKY } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 uSun; varying vec3 vP; void main(){ float y = vP.y; float sd = max(dot(normalize(vP), uSun), 0.0);
+      vec3 c = mix(vec3(1.0, 0.6, 0.45), vec3(0.35, 0.28, 0.5), smoothstep(0.0, 0.5, y)); c = mix(c, vec3(0.3, 0.22, 0.24), smoothstep(0.0, -0.4, y));
+      c += vec3(1.0, 0.6, 0.3) * pow(sd, 8.0) * 2.0; gl_FragColor = vec4(c, 1.0); }` })));
   const pm = new THREE.PMREMGenerator(renderer);
-  scene.environment = pm.fromEquirectangular(hdr).texture;
-  porcelain.envMapIntensity = 0.35;
+  scene.environment = pm.fromScene(envScene, 0.04).texture;
   pm.dispose();
-});
+}
 
 /* ---------- Lumières ---------- */
-const moon = new THREE.DirectionalLight(0xa9d4ff, 0.55);
-moon.position.set(-28, 46, 18);
+const moon = new THREE.DirectionalLight(0xffb27a, 2.6);
+moon.position.copy(SUN_DIR).multiplyScalar(80);
 moon.castShadow = true;
 moon.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
-Object.assign(moon.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 140 });
+Object.assign(moon.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 180 });
+moon.shadow.radius = 4;
 moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.04;
-const hemi = new THREE.HemisphereLight(0x3d7f86, 0x05090a, 0.32);
+const hemi = new THREE.HemisphereLight(0x9f94d6, 0x2e2a22, 0.95);
 scene.add(moon, hemi);
 const FOG_NIGHT = new THREE.Color(0x04100f), FOG_DUSK = new THREE.Color(0x1d1220), MOON_NIGHT = new THREE.Color(0xa9d4ff), MOON_DUSK = new THREE.Color(0xffb38a);
 
@@ -373,13 +381,14 @@ let topMat, underMat;
     // chemins plus clairs, terre battue
     const r = Math.hypot(x, z) / R;
     const pd = Math.min(...PLACES.filter((pl) => !pl.secret).map((pl) => segDist(x, z, PLAZA, pl.stand)));
-    const path = Math.max(0, Math.min(1, (1.6 - pd) / 0.5));
-    const k = (1 - r * r * 0.25) * (0.92 + 0.16 * fbm(x * 0.05 + 7, z * 0.05)) + path * 0.45;
-    col.set([k * 0.95, k * 1.02, k * 0.96], i * 3);
+    const path = Math.max(0, Math.min(1, (1.1 - pd) / 0.5)) * 0.6;
+    const moss = [0.13, 0.19, 0.1], sand = [0.2, 0.22, 0.14], v = fbm(x * 0.09 + 2, z * 0.09);
+    const m0 = [moss[0] * (0.85 + v * 0.3), moss[1] * (0.88 + v * 0.25), moss[2] * (0.9 + v * 0.2)];
+    col.set([0, 1, 2].map((c) => (m0[c] + (sand[c] - m0[c]) * Math.min(1, path * 1.3)) * (1 - r * r * 0.2)), i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeVertexNormals();
-  const mat = new THREE.MeshStandardMaterial({ color: 0x13211d, roughness: 1, metalness: 0, vertexColors: true });
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, vertexColors: true });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer, uRip: { value: RIPPLES }, uWake: WAKE, uTrail: { value: TRAIL }, uRings: { value: RINGS }, uRingCol: { value: RING_COL }, uRingDir: { value: RING_DIR } });
     sh.vertexShader = sh.vertexShader
@@ -404,7 +413,7 @@ let topMat, underMat;
         }
         totalEmissiveRadiance += rings;
         // bord de l'île souligné d'un fil de lumière
-        totalEmissiveRadiance += vec3(0.3, 0.85, 0.75) * smoothstep(0.5, 0.0, abs(rr - 43.3)) * 0.18 * wk;
+        totalEmissiveRadiance += vec3(1.0, 0.7, 0.5) * smoothstep(0.5, 0.0, abs(rr - 43.3)) * 0.22 * wk;
         float waves = 0.0;
         for (int i = 0; i < 6; i++) {
           vec4 r = uRip[i]; float age = uTime - r.z;
@@ -415,8 +424,8 @@ let topMat, underMat;
         float halo = exp(-d * 0.45);
         float trail = 0.0;
         for (int i = 0; i < 20; i++) { vec4 tr = uTrail[i]; float age = uTime - tr.z; if (age < 0.0 || age > 6.0) continue; trail += smoothstep(0.9, 0.0, distance(vWP.xz, tr.xy)) * exp(-age * 0.7); }
-        totalEmissiveRadiance += vec3(0.35, 1.0, 0.85) * min(trail, 1.0) * 0.35;
-        totalEmissiveRadiance += vec3(0.25, 0.95, 0.78) * (dots * 0.6 + waves * 0.9) + vec3(0.3, 0.7, 0.65) * halo * 0.1;`);
+        totalEmissiveRadiance += vec3(0.75, 1.0, 0.9) * min(trail, 1.0) * 0.45;
+        totalEmissiveRadiance += vec3(1.0, 0.85, 0.6) * (dots * 0.5 + waves * 0.8) + vec3(0.6, 0.95, 0.85) * halo * 0.16;`);
   };
   const top = new THREE.Mesh(geo, mat);
   top.receiveShadow = true;
@@ -433,7 +442,7 @@ const cloudLayers = [];
     fragmentShader: `uniform float uTime; uniform float uA; uniform float uOff; varying vec3 vWP; ${NOISE}
       void main(){ vec2 p = vWP.xz * 0.018 + uOff; float f = fbm(p + fbm(p * 1.5 + uTime * 0.02) + uTime * 0.01);
         float d = smoothstep(0.38, 0.8, f); float edge = smoothstep(260.0, 120.0, length(vWP.xz));
-        vec3 c = mix(vec3(0.05, 0.12, 0.13), vec3(0.45, 0.62, 0.65), d * d);
+        vec3 c = mix(vec3(0.62, 0.42, 0.5), vec3(1.0, 0.8, 0.68), d * d);
         gl_FragColor = vec4(c, d * edge * uA * 0.95); }`
   }));
   m.position.y = y; m.renderOrder = 5; scene.add(m);
@@ -452,10 +461,10 @@ const cloudLayers = [];
         vec2 q = vec2(fbm(p + uTime * 0.01), fbm(p + vec2(4.0, 1.3) - uTime * 0.008));
         float f = fbm(p * 1.6 + q * 1.8 + uTime * 0.006);
         float dens = smoothstep(0.35, 0.8, f);
-        vec3 col = mix(vec3(0.02, 0.05, 0.06), vec3(0.1, 0.24, 0.26), dens);
-        col += vec3(0.2, 0.5, 0.5) * pow(dens, 3.0) * 0.4;
+        vec3 col = mix(vec3(0.5, 0.33, 0.45), vec3(1.0, 0.72, 0.6), dens);
+        col += vec3(1.0, 0.8, 0.6) * pow(dens, 3.0) * 0.35;
         float r = length(vWP.xz);
-        float a = dens * smoothstep(420.0, 160.0, r) * 0.9;
+        float a = (0.35 + dens * 0.65) * smoothstep(420.0, 160.0, r);
         gl_FragColor = vec4(col, a);
       }`
   }));
@@ -480,7 +489,7 @@ const cloudLayers = [];
     p.setXYZ(i, Math.cos(a) * r * k, y, Math.sin(a) * r * k);
   }
   geo.computeVertexNormals();
-  const mat = new THREE.MeshStandardMaterial({ color: 0x1c2422, roughness: 0.95, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x6a5058, roughness: 0.95, side: THREE.DoubleSide });
   const under = new THREE.Mesh(geo, mat);
   under.receiveShadow = true;
   island.add(under);
@@ -646,7 +655,7 @@ const foliage = (r, cx, cy, cz, seed = 0, tint = 0) => {
     const k = 1 + (vnoise(x * 1.6 / r + seed, (y + z) * 1.6 / r) - 0.5) * 0.32 + (vnoise(x * 4 / r, z * 4 / r + seed) - 0.5) * 0.12;
     gp.setXYZ(j, x * k + cx, y * k * 0.78 + cy, z * k + cz);
     const up = (y / r + 1) / 2;
-    c.setHSL(0.44 + tint + vnoise(x + seed, z) * 0.05, 0.5, 0.035 + up * up * 0.11);
+    c.setHSL(0.47 - up * 0.12 + tint + vnoise(x + seed, z) * 0.05, 0.32 + up * 0.12, 0.09 + up * up * 0.2);
     cc.set([c.r, c.g, c.b], j * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(cc, 3));
@@ -654,16 +663,21 @@ const foliage = (r, cx, cy, cz, seed = 0, tint = 0) => {
   return g;
 };
 leavesMat.onBeforeCompile = (sh) => {
-  Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer });
+  Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer, uSun: { value: SUN_SKY } });
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vWP;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x += sin(uTime * 0.7 + position.y * 0.5 + position.z * 0.3) * 0.08;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uPlayer;')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uPlayer; uniform vec3 uSun;')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      float rim = pow(clamp(1.0 - abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 3.0);
-      totalEmissiveRadiance += vec3(0.25, 0.85, 0.75) * rim * (0.12 + 0.6 * exp(-distance(vWP, uPlayer) * 0.12));`);
+      vec3 vdir = normalize(vViewPosition);
+      float rim = pow(clamp(1.0 - abs(dot(normal, vdir)), 0.0, 1.0), 2.5);
+      // contre-jour : quand on regarde vers le soleil, les bords des feuillages s'embrasent
+      vec3 wv = normalize(vWP - cameraPosition);
+      float back = pow(max(dot(wv, uSun), 0.0), 3.0);
+      totalEmissiveRadiance += vec3(1.0, 0.55, 0.3) * rim * (0.12 + 0.9 * back);
+      totalEmissiveRadiance += vec3(0.5, 1.0, 0.85) * rim * 0.4 * exp(-distance(vWP, uPlayer) * 0.15);`);
 };
 
 // Pierre brute : sommets fusionnés puis déformés par du bruit, sans fissures aux arêtes
@@ -897,7 +911,7 @@ function buildPlaces() {
 
     if (pl.type === 'wish') {
       // Arbre à souhaits : un vieil arbre bas, chaque lanterne suspendue porte un avis
-      const bark = new THREE.MeshStandardMaterial({ color: 0x241d17, roughness: 1 });
+      const bark = new THREE.MeshStandardMaterial({ color: 0x4a3433, roughness: 1 });
       const h = 5.5, tg = new THREE.CylinderGeometry(0.35, 0.9, h, 10, 10).translate(0, h / 2, 0); const tp = tg.attributes.position;
       for (let i = 0; i < tp.count; i++) { const k = tp.getY(i) / h; tp.setX(i, tp.getX(i) + Math.sin(k * 2.5) * 0.8 * k); if (tp.getY(i) < 0.8) { const f = 1 + (0.8 - tp.getY(i)) * 1.1; tp.setX(i, tp.getX(i) * f); tp.setZ(i, tp.getZ(i) * f); } }
       tg.computeVertexNormals();
@@ -1020,11 +1034,12 @@ function buildForest() {
     const a = Math.random() * Math.PI * 2;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (!free(x, z, 7.5, 3.2)) continue;
+    if (Math.abs(x) < 8 && z > 6) continue; // jamais entre la caméra de départ et le feu follet
     makeTree(x, z, 0.8 + Math.random() * 0.6); made++;
   }
   // L'arbre-mère : une canopée haute sous laquelle on voit les arches
   makeTree(0, -12.5, 2.3, 13);
-  const bark = new THREE.MeshStandardMaterial({ color: 0x1d1a17, roughness: 1 });
+  const bark = new THREE.MeshStandardMaterial({ color: 0x3f2d30, roughness: 1 });
   bark.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance += vec3(0.2, 0.55, 0.5) * pow(clamp(1.0 - abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 4.0) * 0.18;`);
@@ -1054,14 +1069,14 @@ function buildForest() {
         }`,
       fragmentShader: `varying float vA; varying float vT; varying float vS;
         void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard;
-          vec3 c = mix(vec3(0.3, 1.0, 0.85), vec3(0.7, 0.55, 1.0), step(0.7, vS));
+          vec3 c = mix(vec3(1.0, 0.78, 0.45), vec3(1.0, 0.6, 0.75), step(0.7, vS));
           gl_FragColor = vec4(c * vA * pow(smoothstep(0.5, 0.0, r), 1.6) * 1.6, 1.0); }`
     }));
     pts.frustumCulled = false; scene.add(pts);
   }
   const orbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), lights.length);
   const dm = new THREE.Object3D();
-  lights.forEach((l, i) => { dm.position.set(...l); dm.scale.setScalar(0.8 + Math.random()); dm.updateMatrix(); orbs.setMatrixAt(i, dm.matrix); orbs.setColorAt(i, col.set(Math.random() < 0.6 ? 0x6fffe0 : 0xc8a6ff).multiplyScalar(2.2)); });
+  lights.forEach((l, i) => { dm.position.set(...l); dm.scale.setScalar(0.8 + Math.random()); dm.updateMatrix(); orbs.setMatrixAt(i, dm.matrix); orbs.setColorAt(i, col.set(Math.random() < 0.7 ? 0xffc56e : 0xff9ad0).multiplyScalar(2.2)); });
   scene.add(orbs); wakeMats.push(orbs.material);
   animated.push((t) => { orbs.position.y = Math.sin(t * 0.8) * 0.06; });
 
@@ -1255,7 +1270,7 @@ function buildForest() {
   }
 
   /* Brume au sol, qui s'écarte autour du feu follet */
-  [[0.35, 0.3, 0.0], [1.1, 0.16, 3.0]].forEach(([y, alpha, off]) => {
+  [[0.35, 0.22, 0.0], [1.1, 0.12, 3.0]].forEach(([y, alpha, off]) => {
     const mist = new THREE.Mesh(new THREE.CircleGeometry(R + 6, 96).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: { ...U, uA: { value: alpha }, uOff: { value: off } },
       vertexShader: 'varying vec3 vWP; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -1266,8 +1281,8 @@ function buildForest() {
           float m = smoothstep(0.45, 0.85, f);
           float clear = smoothstep(1.2, 4.5, distance(vWP.xz, uPlayer.xz));
           float edge = smoothstep(${R + 6}.0, ${R - 4}.0, length(vWP.xz));
-          vec3 c = mix(vec3(0.06, 0.13, 0.14), vec3(0.18, 0.38, 0.38), m);
-          c += vec3(0.3, 0.8, 0.7) * exp(-distance(vWP.xz, uPlayer.xz) * 0.25) * 0.25;
+          vec3 c = mix(vec3(0.62, 0.48, 0.55), vec3(0.98, 0.8, 0.72), m);
+          c += vec3(0.5, 0.9, 0.8) * exp(-distance(vWP.xz, uPlayer.xz) * 0.25) * 0.2;
           gl_FragColor = vec4(c, m * uA * clear * edge);
         }`
     }));
@@ -1283,7 +1298,7 @@ function buildForest() {
       fragmentShader: `uniform float uTime; uniform float uS; varying vec2 vUv; varying float vRim; ${NOISE}
         void main(){ float n = fbm(vec2(vUv.x * 6.0, vUv.y * 2.0 - uTime * 0.05 + uS));
           float a = pow(clamp(vRim, 0.0, 1.0), 2.5) * smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.5, vUv.y) * (0.4 + n) * (0.6 + 0.4 * sin(uTime * 0.3 + uS));
-          gl_FragColor = vec4(vec3(0.45, 0.75, 0.8) * a * 0.09, 1.0); }`
+          gl_FragColor = vec4(vec3(1.0, 0.72, 0.45) * a * 0.12, 1.0); }`
     }));
     shaft.position.set(Math.cos(a) * r, 12, Math.sin(a) * r); shaft.rotation.set(0.35, a, 0.2);
     scene.add(shaft);
@@ -1340,7 +1355,7 @@ function buildDecor() {
     const pts = []; for (let j = 0; j <= 12; j++) { const t = j / 12; pts.push(new THREE.Vector2(Math.max(sc * Math.pow(1 - t * t, 0.5), 0.02), -t * sc * 1.6)); }
     const g = new THREE.Group();
     const rock = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), underMat);
-    const top = new THREE.Mesh(new THREE.CircleGeometry(sc, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x14221d, roughness: 0.95 }));
+    const top = new THREE.Mesh(new THREE.CircleGeometry(sc, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x45502f, roughness: 0.95 }));
     const stone = pebble(i * 3.1); stone.scale.set(sc * 0.5, sc * 0.3, sc * 0.4);
     g.add(rock, top, stone);
     g.position.set(Math.cos(a) * d, -2 + i * 3, Math.sin(a) * d);
@@ -1362,7 +1377,7 @@ function buildDecor() {
           vec4 mv = modelViewMatrix * vec4(p,1.0); gl_Position = projectionMatrix * mv;
           vS = aSeed; vA = pow(0.5 + 0.5 * sin(uTime * (1.0 + aSeed * 2.0) + aSeed * 40.0), 3.0) * (0.6 + 1.2 * exp(-distance(p, uPlayer) * 0.15));
           gl_PointSize = (2.0 + aSeed * 2.5) * uPR * (22.0 / max(-mv.z, 1.0)); }`,
-      fragmentShader: `varying float vA; varying float vS; void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; vec3 c = vS > 0.6 ? vec3(1.0, 0.8, 0.45) : vec3(0.4, 1.0, 0.85); gl_FragColor = vec4(c * vA * 1.6 * pow(smoothstep(0.5, 0.0, r), 1.5), 1.0); }`
+      fragmentShader: `varying float vA; varying float vS; void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; vec3 c = vS > 0.35 ? vec3(1.0, 0.78, 0.42) : vec3(0.55, 1.0, 0.85); gl_FragColor = vec4(c * vA * 1.6 * pow(smoothstep(0.5, 0.0, r), 1.5), 1.0); }`
     });
     scene.add(new THREE.Points(g, m));
   }
@@ -1429,7 +1444,7 @@ const sparks = (() => {
   }));
   pts.frustumCulled = false; return pts;
 })();
-const plight = new THREE.PointLight(0xbffff0, 26, 24, 1.5); plight.position.y = 1.2;
+const plight = new THREE.PointLight(0xbffff0, 15, 20, 1.6); plight.position.y = 1.2;
 ball.add(core, inner, halo2, halo1, sparks, plight);
 scene.add(ball);
 const shadowBlob = new THREE.Object3D();
@@ -2152,10 +2167,7 @@ const loop = () => {
   const t = clock.elapsedTime;
   U.uTime.value = t; TIME.value = t;
   cloudLayers.forEach((m) => (m.visible = CLOUDS.value > 0.01));
-  const dk = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 / 240 - 1.2)), 3) * 0.85;
-  DUSK.value = dk;
-  scene.fog.color.copy(FOG_NIGHT).lerp(FOG_DUSK, dk);
-  moon.color.copy(MOON_NIGHT).lerp(MOON_DUSK, dk); moon.intensity = 0.55 + dk * 0.5; hemi.intensity = 0.32 + dk * 0.25;
+  moon.intensity = 2.6 + Math.sin(t * 0.21) * 0.12;
   const wk = Math.min(1, WAKE.value / 46); wakeMats.forEach((m) => m.color.setScalar(wk));
 
   // pilotage de la boule

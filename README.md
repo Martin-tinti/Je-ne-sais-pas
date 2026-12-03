@@ -2,10 +2,11 @@
 
 Site d'un studio de création web en deux versions :
 
-- **`index.html` — la forêt enchantée** : une île flottante couverte d'une forêt magique la nuit.
+- **`index.html` — la forêt enchantée** : une île flottante couverte d'une forêt mystique au coucher du soleil
+  (ciel indigo et pêche, contre-jour doré sur les feuillages, brume rosée).
   On guide un feu follet (vraie physique) : clic / toucher pour s'y rendre, flèches ou ZQSD, Espace pour sauter.
-  Arbres tordus au feuillage bordé de lumière, champignons bioluminescents, herbe aux pointes lumineuses,
-  brume qui s'écarte devant le feu follet, étang étoilé, rayons de lune, aurore, pierres à runes qui
+  Arbres tordus au feuillage bordé de lumière, champignons bioluminescents,
+  brume qui s'écarte devant le feu follet, étang étoilé, rayons de soleil dorés, pierres à runes qui
   s'éveillent à son approche. Les projets sont des arches de pierre où l'image flotte comme un voile ;
   les traverser en roulant (ou appuyer sur « Entrer ») ouvre un vortex vers leur page. Chaque lieu est
   entouré d'un cercle de fées.
@@ -74,7 +75,7 @@ Sans clé, le formulaire ouvre le logiciel mail du visiteur avec le message prê
 
 ## Poids et vitesse
 
-Environ 2 Mo d'images, polices et éclairage au total (contre ~10 Mo auparavant) : photos en WebP, éclairage HDR réduit,
+Environ 2 Mo d'images, polices et éclairage au total (contre ~10 Mo auparavant) : photos en WebP, éclairage calculé à partir du ciel (aucun fichier HDR),
 galets générés par le code au lieu d'un modèle 3D, polices hébergées sur le site (aucune requête vers Google, conforme RGPD).
 
 ## Mettre en ligne gratuitement (GitHub Pages)
@@ -95,7 +96,7 @@ galets générés par le code au lieu d'un modèle 3D, polices hébergées sur l
 - `index.html`, `css/world.css`, `js/world.js` — l'île 3D
 - `assets/og.jpg` — image de partage (réseaux sociaux)
 - `404.html`, `robots.txt`, `sitemap.xml` — pages et fichiers pour Google
-- `assets/hdr/` — éclairage 3D ; `assets/fonts/` — polices libres (OFL)
+- `assets/fonts/` — polices libres (OFL)
 - `js/i18n.js` — version anglaise ; `mentions-legales.html` — mentions légales et confidentialité
 - `site.html` — la version classique
 - `css/style.css` — styles
@@ -127,9 +128,8 @@ commercial, selon la [licence Unsplash](https://unsplash.com/license) :
 
 ## Crédits 3D
 
-Modèles 3D et éclairage HDRI : [Poly Haven](https://polyhaven.com), licence
-[CC0](https://polyhaven.com/license) (domaine public, usage commercial libre).
+Aucun modèle 3D ni fichier d'éclairage externe : tout est généré par le code.
 
-HDRI : kloppenheim_07_puresky. Arbres, galets, champignons, effets et musique : générés par le code.
+Ciel, lumière du couchant, arbres, galets, champignons, effets et musique : générés par le code.
 
 Polices : Geist, Geist Mono, Instrument Serif et celles des sites concepts, licence SIL Open Font License.
