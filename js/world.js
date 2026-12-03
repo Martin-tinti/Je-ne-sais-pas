@@ -93,6 +93,8 @@ PLACES.forEach((pl) => {
 });
 const byId = (id) => PLACES.find((p) => p.id === id);
 const START = new THREE.Vector3(0, 0, 15);
+const RIVER = [[-11, 2], [-15, 0.6], [-19.5, -0.8], [-24, -1.2], [-28.5, -0.4], [-33, 0.6], [-37.5, 0.4], [-41.2, -0.2], [-44.2, -0.4]].map(([x, z]) => new THREE.Vector3(x, 0, z));
+const nearRiver = (x, z, d) => RIVER.some((p, i) => i > 0 && (() => { const a = RIVER[i - 1]; const t = Math.max(0, Math.min(1, ((x - a.x) * (p.x - a.x) + (z - a.z) * (p.z - a.z)) / ((p.x - a.x) ** 2 + (p.z - a.z) ** 2))); return Math.hypot(x - (a.x + t * (p.x - a.x)), z - (a.z + t * (p.z - a.z))) < d; })());
 
 /* ---------------------------------------------------------- */
 /*  Rendu                                                      */
@@ -121,6 +123,8 @@ const NOISE = `
   float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a*nz(p); p = p*2.03 + 17.0; a *= 0.5; } return v; }
 `;
 const TIME = { value: 0 };
+// 0 = nuit profonde, 1 = crépuscule ; le cycle complet dure environ 4 minutes
+const DUSK = { value: 0 };
 // Rayon de « réveil » de la forêt : la bioluminescence s'allume du centre vers les bords à l'arrivée
 const WAKE = { value: 500 };
 const wakeMats = [];
@@ -147,9 +151,9 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x04100f, 0.014);
 scene.background = new THREE.Color(SKY);
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: TIME },
+  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: TIME, uDusk: DUSK },
   vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform float uTime; varying vec3 vP;
+  fragmentShader: `uniform float uTime; uniform float uDusk; varying vec3 vP;
     float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
     float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
       return mix(mix(mix(h(i), h(i+vec3(1,0,0)), f.x), mix(h(i+vec3(0,1,0)), h(i+vec3(1,1,0)), f.x), f.y),
@@ -171,7 +175,11 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.Shader
       float rays = pow(n3(vec3(az * 26.0 + flow * 6.0, y * 1.2, uTime * 0.06)), 2.5);
       float mask = smoothstep(0.35, 0.75, flow);
       vec3 aur = mix(vec3(0.2, 0.95, 0.75), vec3(0.55, 0.35, 1.0), smoothstep(0.12, 0.45, y));
-      col += aur * curtain * mask * (0.35 + rays) * 0.32;
+      col += aur * curtain * mask * (0.35 + rays) * 0.32 * (1.0 - uDusk * 0.7);
+      // crépuscule : horizon rose et ambré, haut du ciel violet
+      vec3 dusk = mix(vec3(0.55, 0.22, 0.2), vec3(0.14, 0.08, 0.22), smoothstep(-0.05, 0.4, y));
+      dusk += vec3(0.9, 0.45, 0.2) * exp(-abs(y - 0.01) * 14.0) * 0.5;
+      col = mix(col, dusk, uDusk * smoothstep(-0.3, 0.05, y) * 0.85);
       gl_FragColor = vec4(col, 1.0);
     }`
 })));
@@ -181,6 +189,15 @@ const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.85, 0.7, 0.55);
 bloom.enabled = quality === 'high';
+// Filtre de sécurité : neutralise les valeurs infinies ou invalides avant le halo (sinon le halo les étale en taches noires)
+composer.addPass(new ShaderPass({
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv);
+      c.r = (c.r == c.r) ? c.r : 0.0; c.g = (c.g == c.g) ? c.g : 0.0; c.b = (c.b == c.b) ? c.b : 0.0;
+      gl_FragColor = vec4(clamp(c.rgb, 0.0, 12.0), 1.0); }`
+}));
 composer.addPass(bloom);
 const finalPass = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uPortal: { value: 0 }, uPC: { value: new THREE.Vector2(0.5, 0.5) }, uPColor: { value: new THREE.Color(0xdfe6ff) }, uAspect: { value: 1 } },
@@ -295,7 +312,9 @@ moon.castShadow = true;
 moon.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
 Object.assign(moon.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 140 });
 moon.shadow.bias = -0.0004; moon.shadow.normalBias = 0.04;
-scene.add(moon, new THREE.HemisphereLight(0x3d7f86, 0x05090a, 0.32));
+const hemi = new THREE.HemisphereLight(0x3d7f86, 0x05090a, 0.32);
+scene.add(moon, hemi);
+const FOG_NIGHT = new THREE.Color(0x04100f), FOG_DUSK = new THREE.Color(0x1d1220), MOON_NIGHT = new THREE.Color(0xa9d4ff), MOON_DUSK = new THREE.Color(0xffb38a);
 
 // Texture de lueur
 const glowTex = (() => {
@@ -862,7 +881,7 @@ const addProp = (id, x, z, y, shape, half, mass, rotY = 0) => {
   props.push({ mesh, body, home });
 };
 function buildForest() {
-  const free = (x, z, place = 6.5, path = 2.6) => Math.hypot(x, z) < R - 2.5 && !nearPlace(x, z, place) && !onPath(x, z, path) && Math.hypot(x + 11, z - 2) > 6 && Math.hypot(x, z + 12.5) > 4;
+  const free = (x, z, place = 6.5, path = 2.6) => Math.hypot(x, z) < R - 2.5 && !nearPlace(x, z, place) && !onPath(x, z, path) && Math.hypot(x + 11, z - 2) > 6 && Math.hypot(x, z + 12.5) > 4 && !nearRiver(x, z, 2.6);
 
   /* Arbres tordus, feuillage sombre bordé de lumière */
   const trunks = [], crowns = [], lights = [], beads = [];
@@ -1078,6 +1097,48 @@ function buildForest() {
     sp.frustumCulled = false; scene.add(sp);
   }
 
+  /* Rivière lumineuse qui finit en cascade dans le vide */
+  {
+    const curve = new THREE.CatmullRomCurve3(RIVER.map((p) => p.clone()));
+    const N = 160, W = 1.7, pos = [], uv = [], idx = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, p = curve.getPointAt(t), tg = curve.getTangentAt(t), nx = -tg.z, nz = tg.x;
+      const w = W * (0.85 + 0.3 * Math.sin(t * 9)) * (t < 0.05 ? 1.6 : 1);
+      pos.push(p.x + nx * w, 0.07, p.z + nz * w, p.x - nx * w, 0.07, p.z - nz * w);
+      uv.push(t, 0, t, 1);
+      if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const waterFrag = `uniform float uTime; uniform vec3 uPlayer; uniform float uLen; varying vec2 vUv; varying vec3 vWP; ${NOISE}
+      void main(){
+        float flow = vUv.x * uLen - uTime * 1.4;
+        float n = fbm(vec2(flow * 0.35, vUv.y * 3.0)) * 0.6 + fbm(vec2(flow * 0.9, vUv.y * 6.0 + 4.0)) * 0.4;
+        float edge = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.78, vUv.y);
+        vec3 c = mix(vec3(0.02, 0.09, 0.1), vec3(0.15, 0.6, 0.55), smoothstep(0.35, 0.8, n));
+        c += vec3(0.4, 1.0, 0.9) * pow(smoothstep(0.6, 0.95, n), 3.0) * 1.2;
+        vec2 sp = floor(vec2(flow * 3.0, vUv.y * 8.0));
+        c += vec3(0.9, 1.0, 1.0) * step(0.97, hsh(sp)) * (0.5 + 0.5 * sin(uTime * 4.0 + hsh(sp) * 30.0));
+        c += vec3(0.4, 1.0, 0.85) * exp(-distance(vWP.xz, uPlayer.xz) * 0.35) * 0.5;
+        gl_FragColor = vec4(c, edge * 0.95);
+      }`;
+    const river = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { ...U, uLen: { value: curve.getLength() } },
+      vertexShader: 'varying vec2 vUv; varying vec3 vWP; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: waterFrag
+    }));
+    river.renderOrder = 1; scene.add(river);
+    // cascade : un rideau d'eau lumineuse qui tombe de la falaise
+    const end = RIVER[RIVER.length - 1];
+    const fall = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 34, 1, 40), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { ...U, uLen: { value: 20 } },
+      vertexShader: 'varying vec2 vUv; varying vec3 vWP; void main(){ vUv = vec2(1.0 - uv.y, uv.x); vec3 p = position; p.z += (1.0 - uv.y) * (1.0 - uv.y) * 2.5; vec4 w = modelMatrix * vec4(p,1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: waterFrag.replace('gl_FragColor = vec4(c, edge * 0.95);', 'gl_FragColor = vec4(c * 0.8, 1.0) * edge * smoothstep(1.0, 0.5, vUv.x);')
+    }));
+    fall.position.set(end.x - 0.3, -16.5, end.z); fall.rotation.y = Math.PI / 2;
+    scene.add(fall);
+    const mistG = sprite(0x5affd6, 16, 0.12); mistG.position.set(end.x - 2, -30, end.z); scene.add(mistG);
+  }
+
   /* Étang étoilé */
   {
     const pond = new THREE.Mesh(new THREE.CircleGeometry(4.6, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
@@ -1200,7 +1261,7 @@ const ball = new THREE.Group();
 const core = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 48, 24), new THREE.ShaderMaterial({
   uniforms: { uTime: TIME, uSpeed: { value: 0 } },
   vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP;
-    void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `uniform float uTime; uniform float uSpeed; varying vec3 vN; varying vec3 vV; varying vec3 vP; ${NOISE}
     void main(){
       float f = pow(clamp(1.0 - max(dot(normalize(vN), normalize(vV)), 0.0), 0.0, 1.0), 2.2);
@@ -1208,6 +1269,7 @@ const core = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 48, 24), new THREE.
       float core = pow(clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0), 3.0);
       vec3 col = mix(vec3(0.15, 0.7, 0.6), vec3(0.95, 1.0, 0.92), core * (0.6 + 0.6 * n)) * (0.55 + n * 0.7 + uSpeed * 0.02);
       col += vec3(0.3, 1.0, 0.82) * f * 1.1;
+      if (!(col.r == col.r) || !(col.g == col.g) || !(col.b == col.b) || col.r > 50.0) col = vec3(1.6, 2.0, 1.9);
       gl_FragColor = vec4(col, 1.0);
     }`
 }));
@@ -1221,7 +1283,7 @@ const haloMat = (size, color, power, wisp) => { const hole = (BALL_R * 2 / size)
       vec2 p = vUv - 0.5; float r = length(p) * 2.0; float a = atan(p.y, p.x);
       float glow = exp(-r * ${power.toFixed(1)}) - exp(-${power.toFixed(1)});
       float w = ${wisp.toFixed(2)} * fbm(vec2(a * 2.0 + uTime * 0.6, r * 3.0 - uTime * 1.2));
-      float i = max(glow * (1.0 + w), 0.0) * (1.0 + uSpeed * 0.03) * smoothstep(${hole} * 0.7, ${hole} * 1.15, r);
+      float i = max(glow * (1.0 + w), 0.0) * (1.0 + uSpeed * 0.03) * mix(0.35, 1.0, smoothstep(${hole} * 0.7, ${hole} * 1.15, r));
       gl_FragColor = vec4(uColor * i, 1.0);
     }`
 }); };
@@ -1266,6 +1328,57 @@ const trail = (() => {
   pts.frustumCulled = false; scene.add(pts);
   const hist = Array.from({ length: N }, () => new THREE.Vector3(START.x, 1, START.z));
   return { update(p) { hist.unshift(p.clone()); hist.pop(); hist.forEach((h, i) => pos.set([h.x, h.y, h.z], i * 3)); g.attributes.position.needsUpdate = true; } };
+})();
+
+/* ---------- Essaim de lucioles qui suit le feu follet ---------- */
+const swarm = (() => {
+  const N = 36, pos = new Float32Array(N * 3), seed = new Float32Array(N), st = [];
+  for (let i = 0; i < N; i++) { seed[i] = Math.random(); st.push({ p: new THREE.Vector3(START.x, 1.5, START.z), lag: 0.015 + Math.random() * 0.05, r: 0.8 + Math.random() * 1.6, sp: 0.4 + Math.random() * 1.2, ph: Math.random() * 6, h: 0.4 + Math.random() * 1.8 }); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  const pts = new THREE.Points(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: TIME, uPR: { value: renderer.getPixelRatio() } },
+    vertexShader: `attribute float aSeed; uniform float uTime; uniform float uPR; varying float vA; varying float vS;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; vS = aSeed;
+        vA = pow(0.5 + 0.5 * sin(uTime * (2.0 + aSeed * 3.0) + aSeed * 50.0), 2.0); gl_PointSize = (2.0 + aSeed * 2.5) * uPR * (18.0 / max(-mv.z, 1.0)); }`,
+    fragmentShader: `varying float vA; varying float vS; void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard;
+      vec3 c = vS > 0.5 ? vec3(1.0, 0.85, 0.45) : vec3(0.5, 1.0, 0.8); gl_FragColor = vec4(c * vA * 2.0 * pow(smoothstep(0.5, 0.0, r), 1.6), 1.0); }`
+  }));
+  pts.frustumCulled = false; scene.add(pts);
+  const tgt = new THREE.Vector3();
+  return { update(t, b) { st.forEach((s, i) => { const a = t * s.sp + s.ph; tgt.set(b.x + Math.cos(a) * s.r, b.y + s.h + Math.sin(t * 1.3 + s.ph) * 0.4, b.z + Math.sin(a) * s.r); s.p.lerp(tgt, s.lag); pos.set([s.p.x, s.p.y, s.p.z], i * 3); }); g.attributes.position.needsUpdate = true; } };
+})();
+
+/* ---------- Papillons de lumière ---------- */
+const butterflies = (() => {
+  const list = [];
+  const wingGeo = new THREE.PlaneGeometry(0.42, 0.32).translate(0.21, 0, 0);
+  for (let i = 0; i < 12; i++) {
+    const color = [0x7affe0, 0xb59bff, 0x8fd6ff, 0xffd29a][i % 4];
+    const mat = new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color(color).multiplyScalar(1.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const g = new THREE.Group(), l = new THREE.Mesh(wingGeo, mat), r = new THREE.Mesh(wingGeo, mat);
+    r.scale.x = -1; g.add(l, r); scene.add(g);
+    const a = Math.random() * Math.PI * 2, d = 6 + Math.random() * 30;
+    list.push({ g, l, r, home: new THREE.Vector3(Math.cos(a) * d, 1.5 + Math.random() * 2, Math.sin(a) * d), ph: Math.random() * 10, sp: 0.15 + Math.random() * 0.2 });
+  }
+  const prev = new THREE.Vector3();
+  return { update(t) { list.forEach((b) => {
+    prev.copy(b.g.position);
+    const u = t * b.sp + b.ph;
+    b.g.position.set(b.home.x + Math.sin(u) * 4 + Math.sin(u * 2.3) * 1.2, b.home.y + Math.sin(u * 3.1) * 0.6, b.home.z + Math.sin(u * 0.7) * 4 + Math.cos(u * 1.9) * 1.2);
+    b.g.lookAt(prev.lerp(b.g.position, 2)); b.g.rotateY(Math.PI / 2);
+    const f = Math.sin(t * 14 + b.ph) * 0.9; b.l.rotation.x = 0; b.l.rotation.y = f; b.r.rotation.y = -f;
+  }); } };
+})();
+
+/* ---------- Étoiles filantes ---------- */
+const shooting = (() => {
+  const mat = new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(0xdffcff).multiplyScalar(2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const s = new THREE.Sprite(mat); s.scale.set(18, 0.35, 1); scene.add(s);
+  let next = 8, life = -1; const from = new THREE.Vector3(), dir = new THREE.Vector3();
+  return { update(t, dt) {
+    if (life < 0 && t > next) { life = 0; const a = Math.random() * Math.PI * 2; from.set(Math.cos(a) * 260, 90 + Math.random() * 70, Math.sin(a) * 260); dir.set(-Math.sin(a), -0.35, Math.cos(a)).multiplyScalar(220); mat.rotation = -0.35 * Math.sign(Math.random() - 0.5); sound.blip(1568, 0.012, 1.2); }
+    if (life >= 0) { life += dt; const k = life / 1.1; s.position.copy(from).addScaledVector(dir, k); mat.opacity = Math.sin(Math.min(k, 1) * Math.PI); if (k >= 1) { life = -1; mat.opacity = 0; next = t + 14 + Math.random() * 22; } }
+  } };
 })();
 
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.64, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xdfe6ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
@@ -1731,6 +1844,10 @@ const loop = () => {
   const t = clock.elapsedTime;
   U.uTime.value = t; TIME.value = t;
   cloudLayers.forEach((m) => (m.visible = CLOUDS.value > 0.01));
+  const dk = Math.pow(Math.max(0, Math.sin(t * Math.PI * 2 / 240 - 1.2)), 3) * 0.85;
+  DUSK.value = dk;
+  scene.fog.color.copy(FOG_NIGHT).lerp(FOG_DUSK, dk);
+  moon.color.copy(MOON_NIGHT).lerp(MOON_DUSK, dk); moon.intensity = 0.55 + dk * 0.5; hemi.intensity = 0.32 + dk * 0.25;
   const wk = Math.min(1, WAKE.value / 46); wakeMats.forEach((m) => m.color.setScalar(wk));
 
   // pilotage de la boule
@@ -1778,6 +1895,7 @@ const loop = () => {
   plight.intensity = 24 + Math.sin(t * 3.1) * 2 + Math.sin(t * 7.3) * 1;
   U.uPlayer.value.copy(ballPos);
   trail.update(ballPos);
+  swarm.update(t, ballPos); butterflies.update(t); shooting.update(t, dt);
   sound.speed(speed);
 
   // caméra
@@ -1865,7 +1983,7 @@ const watchPerf = () => {
   const f = () => { perf.n++; if (performance.now() - perf.t0 < 2500) requestAnimationFrame(f); else if (perf.n / 2.5 < 28) setLow(); };
   requestAnimationFrame(f);
 };
-if (params.has('debug')) window.__island = { teleportBall, goTo, cam, placeCamera, byId, PLACES, setLow, enter, ripple, finalPass, get ball() { return ballPos; } };
+if (params.has('debug')) window.__island = { teleportBall, goTo, cam, placeCamera, byId, PLACES, setLow, enter, ripple, finalPass, bloom, renderer, get ball() { return ballPos; } };
 
 /* ---------------------------------------------------------- */
 /*  Démarrage                                                  */
