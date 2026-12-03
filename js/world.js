@@ -233,7 +233,8 @@ const finalPass = new ShaderPass({
       col = max(mix(vec3(lum), col, 1.1), vec3(0.0));
       // courbe douce, ombres lavande, lumières dorées
       col = col / (1.0 + col * 0.08);
-      col = mix(col, col * col * (3.0 - 2.0 * col), 0.18);
+      vec3 cc = clamp(col, 0.0, 1.0);
+      col = mix(col, cc * cc * (3.0 - 2.0 * cc), 0.18);
       col *= mix(vec3(0.94, 0.9, 1.08), vec3(1.07, 1.0, 0.9), smoothstep(0.08, 0.8, lum));
       col += vec3(0.03, 0.015, 0.04) * (1.0 - smoothstep(0.0, 0.3, lum));
       col *= 1.0 - d * 0.9;
@@ -247,7 +248,7 @@ composer.addPass(new OutputPass());
 const U = { uTime: { value: 0 }, uPlayer: { value: new THREE.Vector3() } };
 // Matières de la galerie : une porcelaine mate pour tous les objets, une pierre sombre pour l'île
 // Pierre ancienne couverte de mousse ; ses runes s'éveillent quand le feu follet approche
-const porcelain = new THREE.MeshStandardMaterial({ color: 0x7a7670, roughness: 0.95 });
+const porcelain = new THREE.MeshStandardMaterial({ color: 0x6b6d62, roughness: 0.95 });
 const REVEAL = { value: 0 };
 porcelain.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer, uReveal: REVEAL });
@@ -256,7 +257,7 @@ porcelain.onBeforeCompile = (sh) => {
     .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
   sh.fragmentShader = sh.fragmentShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN; uniform float uTime; uniform vec3 uPlayer; uniform float uReveal;\n' + NOISE + RUNES)
-    .replace('#include <color_fragment>', '#include <color_fragment>\n      float moss = smoothstep(0.45, 0.85, vWN.y) * smoothstep(0.3, 0.7, fbm(vWP.xz * 1.3));\n      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.42, 0.24), moss);\n      diffuseColor.rgb *= 0.75 + 0.35 * fbm(vWP.xy * 2.0 + vWP.z);')
+    .replace('#include <color_fragment>', '#include <color_fragment>\n      float moss = smoothstep(0.3, 0.8, vWN.y) * smoothstep(0.25, 0.6, fbm(vWP.xz * 1.3));\n      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.42, 0.24), moss);\n      diffuseColor.rgb *= 0.75 + 0.35 * fbm(vWP.xy * 2.0 + vWP.z);')
     .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
       float dn = fbm(vWP.xz * 0.35) * 0.7 + vWP.y * 0.08;
       float rv = uReveal * 1.25 - 0.1;
@@ -282,9 +283,11 @@ const pebble = (seed) => {
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, porcelain); m.castShadow = m.receiveShadow = true; return m;
 };
+let propSeed = 0;
 const clone = (id) => {
-  if (id === 'pin') { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 1.4, 10).translate(0, 0.7, 0), porcelain); m.castShadow = m.receiveShadow = true; return m; }
-  if (id === 'cube') { const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), porcelain); m.geometry.translate(0, 0.55, 0); m.castShadow = m.receiveShadow = true; return m; }
+  // petits menhirs et blocs de runes : de la pierre taillée, jamais de formes parfaites
+  if (id === 'pin') { propSeed += 1.7; const m = new THREE.Mesh(roughen(taper(new THREE.CylinderGeometry(0.25, 0.31, 1.4, 9, 6), 1.4, 0.3), 0.05, 2.4, propSeed).translate(0, 0.7, 0), porcelain); m.castShadow = m.receiveShadow = true; return m; }
+  if (id === 'cube') { propSeed += 2.3; const m = new THREE.Mesh(roughen(new THREE.BoxGeometry(1.1, 1.1, 1.1, 4, 4, 4), 0.05, 1.9, propSeed).translate(0, 0.55, 0), porcelain); m.castShadow = m.receiveShadow = true; return m; }
   if (!models[id]) return new THREE.Group();
   const c = models[id].clone(true);
   c.traverse((o) => { if (o.isMesh) o.material = porcelain; });
@@ -1349,19 +1352,38 @@ function buildDecor() {
     const b = pebble(i * 7.3); b.scale.set(s * 1.3, s * 0.62, s); b.position.set(x, -0.08 * s, z); b.rotation.y = i * 1.7; scene.add(b);
     staticBox(x, 0.3 * s, z, 1.1 * s, 0.32 * s, 0.85 * s, b.rotation.y);
   });
-  // Quelques îlots lisses au loin
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.7, d = 70 + i * 9, sc = 3 + (i % 2) * 2.5;
-    const pts = []; for (let j = 0; j <= 12; j++) { const t = j / 12; pts.push(new THREE.Vector2(Math.max(sc * Math.pow(1 - t * t, 0.5), 0.02), -t * sc * 1.6)); }
-    const g = new THREE.Group();
-    const rock = new THREE.Mesh(new THREE.LatheGeometry(pts, 48), underMat);
-    const top = new THREE.Mesh(new THREE.CircleGeometry(sc, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x45502f, roughness: 0.95 }));
-    const stone = pebble(i * 3.1); stone.scale.set(sc * 0.5, sc * 0.3, sc * 0.4);
-    g.add(rock, top, stone);
-    g.position.set(Math.cos(a) * d, -2 + i * 3, Math.sin(a) * d);
-    scene.add(g);
-    const ph = i * 1.3, y0 = g.position.y;
-    animated.push((t) => { g.position.y = y0 + Math.sin(t * 0.35 + ph) * 0.7; });
+  // Îlots flottants : petites sœurs de l'île, roche, mousse, quelques arbres et une lueur
+  {
+    const islBark = new THREE.MeshStandardMaterial({ color: 0x3f2d30, roughness: 1 });
+    const islTop = new THREE.MeshStandardMaterial({ color: 0x55603a, roughness: 1 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc98a).multiplyScalar(2.2), toneMapped: false });
+    const SPOTS = [[0.7, 74, -1, 4.2], [1.9, 86, 4, 3.2], [2.9, 80, 1, 5.4], [3.9, 95, 7, 3.6], [4.8, 72, -3, 2.6], [5.6, 90, 3, 4.6]];
+    SPOTS.forEach(([a, d, y, sc], i) => {
+      const g = new THREE.Group();
+      const pts = []; for (let j = 0; j <= 14; j++) { const t = j / 14; pts.push(new THREE.Vector2(Math.max(sc * Math.pow(1 - t * t, 0.6) * (1 - t * 0.15), 0.05), -t * sc * 1.9)); }
+      const rock = new THREE.Mesh(roughen(new THREE.LatheGeometry(pts, 28, 0, Math.PI * 2), sc * 0.07, 0.6, i * 5.1), underMat);
+      const topG = roughen(new THREE.CircleGeometry(sc * 1.02, 28, 0, Math.PI * 2).rotateX(-Math.PI / 2), sc * 0.03, 0.9, i * 2.7);
+      const top = new THREE.Mesh(topG, islTop); top.position.y = 0.02;
+      g.add(rock, top);
+      const n = 1 + (i % 3);
+      for (let k = 0; k < n; k++) {
+        const ang = k * 2.4 + i, rr = k ? sc * 0.45 : sc * 0.1, x = Math.cos(ang) * rr, z = Math.sin(ang) * rr;
+        const s2 = (0.55 + ((i + k) % 3) * 0.18) * Math.min(1, sc / 4), h = 4.2 * s2;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * s2, 0.34 * s2, h, 7).translate(x, h / 2, z), islBark);
+        g.add(trunk);
+        for (let c = 0; c < 3; c++) {
+          const cr = (1.1 + c * 0.25) * s2 * 1.4;
+          g.add(new THREE.Mesh(foliage(cr, x + Math.cos(c * 2.1 + k) * s2 * 0.9, h + (c - 1) * 0.5 * s2, z + Math.sin(c * 2.1 + k) * s2 * 0.9, i * 3 + k + c, 0), leavesMat));
+        }
+      }
+      // une lueur posée dans l'herbe, comme une lanterne oubliée
+      const glow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), glowMat); glow.position.set(sc * 0.55, 0.35, -sc * 0.2); g.add(glow);
+      g.position.set(Math.cos(a) * d, y, Math.sin(a) * d);
+      g.rotation.y = i * 1.3;
+      scene.add(g);
+      const ph = i * 1.3, y0 = y;
+      animated.push((t) => { g.position.y = y0 + Math.sin(t * 0.35 + ph) * 0.7; g.rotation.y = i * 1.3 + Math.sin(t * 0.05 + ph) * 0.08; });
+    });
   }
   // Lucioles
   {
@@ -2316,7 +2338,7 @@ const watchPerf = () => {
   const f = () => { perf.n++; if (performance.now() - perf.t0 < 2500) requestAnimationFrame(f); else if (perf.n / 2.5 < 28) setLow(); };
   requestAnimationFrame(f);
 };
-if (params.has('debug')) window.__island = { CRYSTALS, teleportBall, goTo, cam, placeCamera, byId, PLACES, setLow, enter, ripple, finalPass, bloom, renderer, get ball() { return ballPos; } };
+if (params.has('debug')) window.__island = { scene, CLOUDS, CRYSTALS, teleportBall, goTo, cam, placeCamera, byId, PLACES, setLow, enter, ripple, finalPass, bloom, renderer, get ball() { return ballPos; } };
 
 /* ---------------------------------------------------------- */
 /*  Démarrage                                                  */
@@ -2332,6 +2354,10 @@ const progressTween = gsap.to(shown, {
 });
 gsap.from('.intro__title span, .intro__lead, .intro__actions, .intro__keys', { y: 30, autoAlpha: 0, duration: 1.2, ease: 'expo.out', stagger: 0.08, delay: 0.2 });
 
+// Page d'arrivée : on flotte au-dessus de la mer de nuages, face au soleil couchant
+Object.assign(cam, { dist: 150, targetDist: 150, pitch: 0.3, yaw: 0, targetYaw: 0 });
+const FOG_D = scene.fog.density; scene.fog.density = FOG_D * 0.45; // plus de lointain vu d'en haut
+const drift = reduce ? null : gsap.to(cam, { targetYaw: 0.22, duration: 16, ease: 'sine.inOut', yoyo: true, repeat: -1 });
 Promise.resolve().then(() => {
   buildPlaces();
   buildCrystals();
@@ -2340,13 +2366,14 @@ Promise.resolve().then(() => {
   ballPos.copy(ballBody.position);
   placeCamera(true);
   loop();
+  requestAnimationFrame(() => requestAnimationFrame(() => $('.intro').classList.add('is-sky')));
 });
 const ready = () => {
   progressTween.kill();
   gsap.set('.intro__bar span', { scaleX: 1 });
   goBtn.disabled = false;
   gsap.to(seedEl, { '--g': 1, duration: 0.8, ease: 'power2.out' }); $('.intro').classList.add('is-ready');
-  $('.js-intro-label').textContent = 'Entrer dans la forêt';
+  $('.js-intro-label').textContent = "Visiter l'île";
   goBtn.focus({ preventScroll: true });
 };
 manager.onLoad = () => setTimeout(ready, 200);
@@ -2358,22 +2385,49 @@ const lightTitle = (() => {
   [...STUDIO].forEach((ch, i) => { const sp = document.createElement('span'); sp.textContent = ch === ' ' ? '\u00a0' : ch; sp.style.setProperty('--i', i); el.appendChild(sp); });
   return el;
 })();
+const tour = $('.tour');
+let tourTl = null;
 goBtn.addEventListener('click', () => {
+  if (tourTl) return;
   sound.set(true); sound.whoosh(false);
+  if (drift) drift.kill();
   WAKE.value = 0; CLOUDS.value = 1;
-  cam.dist = 150; cam.pitch = 1.32; placeCamera(true);
-  if (!reduce) setTimeout(() => { lightTitle.classList.add('is-on'); sound.blip(587, 0.04, 2); setTimeout(() => sound.blip(880, 0.03, 2.4), 300); }, 900);
-  setTimeout(() => lightTitle.classList.add('is-off'), 4200);
-  gsap.timeline({ onComplete: () => { $('.intro').remove(); started = true; gsap.to(guide, { opacity: 1, duration: 0.8 }); watchPerf(); } })
-    .to('.seed', { scale: 1.6, autoAlpha: 0, duration: 0.6, ease: 'power2.in' }, 0)
-    .to('.intro__mid', { y: -40, autoAlpha: 0, duration: 0.6, ease: 'power2.in' }, 0)
-    .to('.intro', { autoAlpha: 0, duration: 0.8 }, '-=0.1')
-    .to(cam, { dist: 16, pitch: 0.46, yaw: 0, duration: reduce ? 0.1 : 5.2, ease: 'power3.inOut' }, 0.2)
-    .to(CLOUDS, { value: 0, duration: reduce ? 0.1 : 2.2, ease: 'power1.in' }, 1.6)
-    .to(REVEAL, { value: 1.2, duration: reduce ? 0.1 : 3.2, ease: 'power2.inOut' }, 2.2)
-    .to(WAKE, { value: 80, duration: reduce ? 0.1 : 5, ease: 'power2.inOut' }, 2.6)
-    .add(() => ripple(START.x, START.z, 1.4), 3.4)
-    .from('.hud__top, .dock', { autoAlpha: 0, y: 16, duration: 1, stagger: 0.06, ease: 'power3.out', clearProps: 'opacity,visibility,transform' }, 4.4);
+  tour.hidden = false;
+  const cards = $$('.tour__card', tour);
+  const fast = reduce ? 0.02 : 1;
+  const tl = tourTl = gsap.timeline({ onComplete: () => {
+    tour.remove(); started = true; gsap.to(guide, { opacity: 1, duration: 0.8 }); watchPerf();
+  } });
+  // la page d'arrivée s'efface
+  tl.to('.intro__mid, .intro__foot, .intro__top', { y: -30, autoAlpha: 0, duration: 0.7, ease: 'power2.in', stagger: 0.05 }, 0)
+    .to('.intro', { autoAlpha: 0, duration: 0.9, onComplete: () => $('.intro').remove() }, 0.4)
+    // 1. on s'élève : le nom du studio s'écrit en lumière au-dessus des nuages
+    .add(() => { if (!reduce) { lightTitle.classList.add('is-on'); sound.blip(587, 0.04, 2); setTimeout(() => sound.blip(880, 0.03, 2.4), 300); } }, 0.6)
+    .to(cam, { dist: 120, targetDist: 120, pitch: 0.62, yaw: 0, targetYaw: 0, duration: 3.4 * fast, ease: 'sine.inOut' }, 0.2)
+    .add(() => lightTitle.classList.add('is-off'), 3.0 * fast)
+    // 2. on plonge vers la couche de nuages : « vous êtes le feu follet »
+    .to(cam, { dist: 70, targetDist: 70, pitch: 0.98, duration: 4 * fast, ease: 'sine.inOut' }, 3.4 * fast)
+    .to(scene.fog, { density: FOG_D, duration: 6 * fast, ease: 'sine.inOut' }, 3.4 * fast)
+    .fromTo(cards[0], { autoAlpha: 0, y: 24, filter: 'blur(10px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.9, ease: 'power3.out' }, 3.7 * fast)
+    .to(cards[0], { autoAlpha: 0, y: -20, filter: 'blur(8px)', duration: 0.7, ease: 'power2.in' }, 6.6 * fast)
+    .add(() => sound.whoosh(true), 6.9 * fast)
+    // 3. on traverse les nuages : « chaque arche est un projet »
+    .to(cam, { dist: 16, targetDist: 16, pitch: 0.46, duration: 4.6 * fast, ease: 'power2.inOut' }, 7.3 * fast)
+    .to(CLOUDS, { value: 0, duration: 2.6 * fast, ease: 'power1.in' }, 7.6 * fast)
+    .fromTo(cards[1], { autoAlpha: 0, y: 24, filter: 'blur(10px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.9, ease: 'power3.out' }, 8.2 * fast)
+    .to(REVEAL, { value: 1.2, duration: 3.2 * fast, ease: 'power2.inOut' }, 9.0 * fast)
+    .to(WAKE, { value: 80, duration: 5 * fast, ease: 'power2.inOut' }, 9.6 * fast)
+    .add(() => ripple(START.x, START.z, 1.4), 10.4 * fast)
+    .to(cards[1], { autoAlpha: 0, y: -20, filter: 'blur(8px)', duration: 0.7, ease: 'power2.in' }, 11.2 * fast)
+    .to('.tour__skip', { autoAlpha: 0, duration: 0.4 }, 11.2 * fast)
+    .add(() => document.body.classList.remove('is-intro'), 11.4 * fast)
+    .from('.hud__top, .dock', { autoAlpha: 0, y: 16, duration: 1, stagger: 0.06, ease: 'power3.out', clearProps: 'opacity,visibility,transform' }, 11.4 * fast);
+});
+$('.tour__skip').addEventListener('click', () => {
+  if (!tourTl) return;
+  lightTitle.classList.add('is-off');
+  gsap.to($$('.tour__card'), { autoAlpha: 0, duration: 0.3 });
+  tourTl.timeScale(5);
 });
 
 /* ---------- Curseur sur mesure (souris uniquement) ---------- */

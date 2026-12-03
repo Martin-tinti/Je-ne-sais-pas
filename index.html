@@ -24,7 +24,7 @@
   <script src="js/config.js"></script>
   <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js", "three/addons/": "./js/vendor/addons/" } }</script>
 </head>
-<body>
+<body class="is-intro">
   <a class="skip" href="site.html">Aller à la version classique, sans 3D</a>
 
   <canvas class="world" tabindex="0" aria-label="Monde 3D du studio. Flèches pour rouler, Entrée pour entrer dans un lieu proche. Le menu en bas mène directement à chaque lieu."></canvas>
@@ -72,34 +72,49 @@
     <div class="panel__scroll"><div class="panel__content"></div></div>
   </section>
 
-  <!-- ===== Intro ===== -->
+  <!-- ===== Page d'arrivée : le vrai ciel du couchant, en direct, derrière le texte ===== -->
   <div class="intro">
-    <div class="intro__top mono"><span class="js-brand">Studio Nuit</span><span>Studio de création web · <a href="mentions-legales.html">Mentions légales</a></span></div>
+    <div class="intro__top mono">
+      <span class="intro__brand"><i aria-hidden="true"></i><span class="js-brand">Studio Nuit</span></span>
+      <span class="intro__links"><a class="js-lang" href="?lang=en" hreflang="en">EN</a><a href="mentions-legales.html">Mentions légales</a></span>
+    </div>
     <div class="intro__mid">
-      <svg class="seed" viewBox="0 0 80 120" aria-hidden="true">
+      <p class="intro__eyebrow mono"><svg class="seed" viewBox="0 0 80 120" aria-hidden="true">
         <ellipse class="seed__ground" cx="40" cy="112" rx="22" ry="2.5" />
         <path class="seed__stem" pathLength="1" d="M40 112 C40 92 50 80 42 62 C35 46 44 34 40 18" />
         <path class="seed__leaf seed__leaf--l" d="M41 66 C30 64 22 56 20 46 C30 46 39 54 41 66 Z" />
         <path class="seed__leaf seed__leaf--r" d="M41 44 C50 42 58 34 60 24 C50 24 42 32 41 44 Z" />
         <circle class="seed__bloom" cx="40" cy="16" r="5" />
         <ellipse class="seed__grain" cx="40" cy="110" rx="4" ry="3" />
-      </svg>
-      <h1 class="intro__title"><span>Un studio web.</span><span><em>Une forêt</em> à explorer.</span></h1>
-      <p class="intro__lead">Guidez le feu follet, réveillez les runes et entrez dans les projets.</p>
+      </svg><span>Studio de création web</span></p>
+      <h1 class="intro__title"><span>Un studio web.</span><span><em>Une île</em> à explorer.</span></h1>
+      <p class="intro__lead">Sites sur mesure, identités et expériences 3D, pour les marques qui veulent qu'on se souvienne d'elles.</p>
       <div class="intro__actions">
-        <button type="button" class="intro__go" disabled><span class="js-intro-label">Chargement… <b class="js-pct">0</b>%</span></button>
+        <button type="button" class="intro__go" disabled><span class="js-intro-label">Chargement… <b class="js-pct">0</b>%</span><svg class="intro__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
         <a href="site.html" class="intro__alt">Voir la version classique</a>
       </div>
-      <ul class="intro__keys mono">
-        <li><b>Clic / toucher</b> se déplacer</li>
-        <li class="touch"><b>Pincer</b> zoomer</li>
-        <li class="kbd"><b>Flèches / ZQSD</b> rouler</li>
-        <li class="kbd"><b>Espace</b> sauter</li>
-        <li><b>Glisser</b> tourner la vue</li>
-        <li class="kbd"><b>Molette / pincer</b> zoomer</li>
-      </ul>
+    </div>
+    <div class="intro__foot mono">
+      <span>6 projets · 1 manifeste · des offres claires</span>
+      <span class="intro__sound"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>Avec le son, c'est mieux</span>
     </div>
     <div class="intro__bar"><span></span></div>
+  </div>
+
+  <!-- ===== Descente dans les nuages : trois mots d'explication ===== -->
+  <div class="tour" aria-live="polite" hidden>
+    <div class="tour__card" data-step="1">
+      <p class="mono">1 / 2</p>
+      <h2><em>Vous êtes</em> le feu follet.</h2>
+      <p class="tour__txt touch-only">Touchez le sol pour rouler jusque-là. Glissez pour tourner la vue.</p>
+      <p class="tour__txt mouse-only">Cliquez sur le sol pour rouler jusque-là, ou utilisez les flèches. Espace pour sauter.</p>
+    </div>
+    <div class="tour__card" data-step="2">
+      <p class="mono">2 / 2</p>
+      <h2><em>Chaque arche</em> est un projet.</h2>
+      <p class="tour__txt">Approchez-vous d'un lieu pour y entrer. Le menu en bas vous y emmène aussi.</p>
+    </div>
+    <button type="button" class="tour__skip mono">Passer l'intro</button>
   </div>
 
   <div class="light-title" aria-hidden="true"></div>
