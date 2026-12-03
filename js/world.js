@@ -18,8 +18,9 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ➜ À personnaliser
-const STUDIO = 'Studio Nuit';
-const EMAIL = 'contact@votre-domaine.fr';
+const CFG = window.STUDIO_CONFIG || { name: 'Studio Nuit', email: 'contact@votre-domaine.fr', prices: { lancement: 1490, signature: 3900 }, testimonials: [], rewardCode: 'FORET10', rewardText: '' };
+const STUDIO = CFG.name;
+const EMAIL = CFG.email;
 
 const SKY = 0x040b0d;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1599,6 +1600,7 @@ const renderPage = (place) => {
     } });
     sound.whoosh(true);
   }));
+  if (CFG.apply) CFG.apply(content);
   const about = $('.js-about', content);
   if (about) about.addEventListener('click', () => { const a = $('.pp-about', content); a.hidden = !a.hidden; about.textContent = a.hidden ? 'Le concept' : 'Fermer'; });
   panel.classList.toggle('panel--site', place.type === 'project');
@@ -1614,9 +1616,11 @@ const renderPage = (place) => {
       bad[0].focus(); return;
     }
     const f = new FormData(form);
-    const body = `Nom : ${f.get('name')}\nEmail : ${f.get('email')}\nProjet : ${f.get('type')}\nBudget : ${f.get('budget')}\n\n${f.get('message')}`;
-    status.textContent = `Votre logiciel mail va s'ouvrir avec le message prêt. S'il ne s'ouvre pas, écrivez à ${EMAIL}.`;
-    window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Nouveau projet — ' + f.get('name'))}&body=${encodeURIComponent(body)}`;
+    const btn = $('button[type=submit]', form); btn.disabled = true; status.textContent = 'Envoi en cours…';
+    window.STUDIO_SEND({ Nom: f.get('name'), Email: f.get('email'), Projet: f.get('type'), Budget: f.get('budget'), Message: f.get('message') })
+      .then((how) => { status.textContent = how === 'sent' ? 'Merci ! Votre message est bien parti, réponse sous 48 h.' : `Votre logiciel mail va s'ouvrir avec le message prêt. Sinon, écrivez à ${EMAIL}.`; if (how === 'sent') form.reset(); sound.blip(880, 0.05, 0.4); })
+      .catch(() => { status.textContent = `L'envoi n'a pas abouti. Écrivez directement à ${EMAIL}.`; })
+      .finally(() => { btn.disabled = false; });
   });
   const copy = $('.js-copy', content);
   if (copy) copy.addEventListener('click', async () => {
@@ -1847,6 +1851,7 @@ gsap.from('.intro__title span, .intro__lead, .intro__actions, .intro__keys', { y
 const MODELS = [['namaqualand_boulder_02', 1]];
 Promise.all(MODELS.map(([id, s]) => loadModel(id, s))).then(() => {
   buildPlaces();
+  if (CFG.apply) CFG.apply(labelsBox);
   buildDecor();
   ballPos.copy(ballBody.position);
   placeCamera(true);

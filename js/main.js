@@ -3,7 +3,7 @@
    ========================================================== */
 
 // ➜ Remplacez par votre adresse (elle est aussi dans index.html)
-const CONTACT_EMAIL = 'contact@votre-domaine.fr';
+const CONTACT_EMAIL = (window.STUDIO_CONFIG && window.STUDIO_CONFIG.email) || 'contact@votre-domaine.fr';
 
 // Couleurs de chaque ambiance de section
 const THEMES = {
@@ -422,6 +422,9 @@ $('.cta__form').addEventListener('submit', (e) => {
   }
   const f = new FormData(form);
   const body = `Nom : ${f.get('name')}\nEmail : ${f.get('email')}\nProjet : ${f.get('type')}\nBudget : ${f.get('budget')}\n\n${f.get('message')}`;
-  status.textContent = `Votre logiciel mail va s'ouvrir avec le message prêt. S'il ne s'ouvre pas, écrivez à ${CONTACT_EMAIL}.`;
-  window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Nouveau projet — ' + f.get('name'))}&body=${encodeURIComponent(body)}`;
+  const btn = form.querySelector('button[type=submit]'); btn.disabled = true; status.textContent = 'Envoi en cours…';
+  window.STUDIO_SEND({ Nom: f.get('name'), Email: f.get('email'), Projet: f.get('type'), Budget: f.get('budget'), Message: f.get('message') })
+    .then((how) => { status.textContent = how === 'sent' ? 'Merci ! Votre message est bien parti, réponse sous 48 h.' : `Votre logiciel mail va s'ouvrir avec le message prêt. Sinon, écrivez à ${CONTACT_EMAIL}.`; if (how === 'sent') form.reset(); })
+    .catch(() => { status.textContent = `L'envoi n'a pas abouti. Écrivez directement à ${CONTACT_EMAIL}.`; })
+    .finally(() => { btn.disabled = false; });
 });
