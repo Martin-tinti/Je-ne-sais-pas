@@ -1250,27 +1250,62 @@ function buildForest() {
     const mistG = sprite(0x5affd6, 16, 0.12); mistG.position.set(end.x - 2, -30, end.z); scene.add(mistG);
   }
 
-  /* Étang étoilé */
+  /* Étang : une eau calme qui reflète le ciel du couchant (et non un portail) */
   {
-    const pond = new THREE.Mesh(new THREE.CircleGeometry(4.6, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-      transparent: true, uniforms: { ...U, uRip: { value: RIPPLES } },
+    const PC = new THREE.Vector2(-11, 2);
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(5.2, 72).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { ...U, uRip: { value: RIPPLES }, uSun: { value: SUN_SKY } },
       vertexShader: 'varying vec3 vWP; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: `uniform float uTime; uniform vec3 uPlayer; varying vec3 vWP; ${NOISE}
+      fragmentShader: `uniform float uTime; uniform vec3 uPlayer; uniform vec4 uRip[6]; uniform vec3 uSun; varying vec3 vWP; ${NOISE}
         void main(){
-          vec2 p = vWP.xz - vec2(-11.0, 2.0); float r = length(p);
+          vec2 p = vWP.xz - vec2(${PC.x.toFixed(1)}, ${PC.y.toFixed(1)}); float r = length(p), a = atan(p.y, p.x);
+          // rive irrégulière
+          float shore = 4.1 + (fbm(vec2(cos(a), sin(a)) * 1.7 + 3.0) - 0.5) * 1.3;
+          float inside = smoothstep(shore, shore - 0.35, r);
+          if (inside < 0.01) discard;
+          // petites vagues : bruit animé + ronds dans l'eau quand le feu follet passe
+          vec2 q = vWP.xz * 1.6;
+          float hx = fbm(q + vec2(uTime * 0.12, 0.0)) - fbm(q + vec2(0.0, uTime * 0.1) + 0.3);
+          float hz = fbm(q * 1.3 - vec2(0.0, uTime * 0.11)) - fbm(q * 1.3 + vec2(uTime * 0.09, 0.0) + 0.7);
+          vec3 n = normalize(vec3(hx * 0.16, 1.0, hz * 0.16));
+          float rip = 0.0;
+          for (int i = 0; i < 6; i++) { vec4 rp = uRip[i]; float age = uTime - rp.z; if (age < 0.0 || age > 3.0) continue;
+            float d = distance(vWP.xz, rp.xy) - age * 2.4; rip += sin(d * 9.0) * smoothstep(0.9, 0.0, abs(d)) * exp(-age * 1.3) * rp.w; }
+          n = normalize(n + vec3(rip * 0.25, 0.0, rip * 0.25));
           vec3 V = normalize(cameraPosition - vWP);
-          float fres = pow(clamp(1.0 - V.y, 0.0, 1.0), 3.0);
-          float w = sin(r * 5.0 - uTime * 1.6) * 0.5 + 0.5;
-          vec3 c = mix(vec3(0.01, 0.04, 0.05), vec3(0.08, 0.28, 0.3), fres);
-          vec2 sq = vWP.xz * 3.0; vec2 sp = floor(sq); vec2 so = vec2(hsh(sp + 2.1), hsh(sp + 5.3)) * 0.6 + 0.2;
-          c += vec3(0.8, 1.0, 1.0) * step(0.93, hsh(sp)) * smoothstep(0.07, 0.0, length(fract(sq) - so)) * (0.4 + 0.6 * sin(uTime * 2.0 + hsh(sp) * 40.0));
-          c += vec3(0.3, 1.0, 0.85) * smoothstep(0.92, 1.0, w) * 0.15 * smoothstep(4.6, 1.0, r);
-          c += vec3(0.4, 1.0, 0.9) * smoothstep(4.3, 4.6, r) * 0.6;
-          c += vec3(0.6, 1.0, 0.95) * exp(-distance(vWP.xz, uPlayer.xz) * 0.5) * 0.4;
-          gl_FragColor = vec4(c, smoothstep(4.6, 4.45, r));
+          vec3 R = reflect(-V, n);
+          float fres = 0.08 + 0.92 * pow(1.0 - max(dot(n, V), 0.0), 4.0);
+          // reflet du ciel : mauve au-dessus, pêche vers l'horizon
+          vec3 sky = mix(vec3(0.85, 0.55, 0.45), vec3(0.3, 0.22, 0.36), smoothstep(0.05, 0.5, R.y));
+          vec3 deep = vec3(0.04, 0.06, 0.07);
+          vec3 c = mix(deep, sky, clamp(0.12 + fres * 0.7, 0.0, 0.7));
+          // scintillement doré du soleil sur l'eau
+          c += vec3(1.0, 0.78, 0.5) * pow(max(dot(R, uSun), 0.0), 120.0) * 2.0;
+                    // bord sombre et mousseux, l'eau se fond dans la rive
+          c = mix(c, vec3(0.16, 0.18, 0.12), smoothstep(shore - 0.9, shore - 0.1, r) * 0.6);
+          c += vec3(0.55, 0.95, 0.85) * exp(-distance(vWP.xz, uPlayer.xz) * 0.6) * 0.15;
+          gl_FragColor = vec4(c, inside * 0.96);
         }`
     }));
-    pond.position.set(-11, 0.04, 2); scene.add(pond);
+    pond.position.set(PC.x, 0.04, PC.y); pond.renderOrder = 1; scene.add(pond);
+    // nénuphars, roseaux et quelques galets sur la rive
+    const padMat = new THREE.MeshStandardMaterial({ color: 0x3e5a34, roughness: 0.8, side: THREE.DoubleSide });
+    [[-1.2, 0.8, 0.42], [0.9, -1.4, 0.34], [1.8, 0.9, 0.48], [-2.0, -1.1, 0.3], [0.2, 2.1, 0.38]].forEach(([x, z, r], i) => {
+      const pad = new THREE.Mesh(new THREE.CircleGeometry(r, 18, 0.35, Math.PI * 2 - 0.35).rotateX(-Math.PI / 2), padMat);
+      pad.position.set(PC.x + x, 0.07, PC.y + z); pad.rotation.y = i * 1.9; scene.add(pad);
+      if (i % 2 === 0) { const fl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc2d6).multiplyScalar(1.6), toneMapped: false })); fl.position.set(PC.x + x, 0.13, PC.y + z); scene.add(fl); }
+      animated.push((t) => { pad.position.y = 0.07 + Math.sin(t * 1.1 + i) * 0.01; });
+    });
+    const reedMat = new THREE.MeshStandardMaterial({ color: 0x4f5a34, roughness: 1 });
+    for (let k = 0; k < 26; k++) {
+      const a = (k / 26) * Math.PI * 2 + Math.sin(k * 7.1) * 0.2; if (Math.cos(a) > 0.55 && Math.sin(a) > -0.2) continue; // laisse un accès à l'eau
+      const rr = 3.9 + Math.sin(k * 3.7) * 0.4, h = 0.6 + (k % 4) * 0.22;
+      const reed = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.03, h, 4).translate(0, h / 2, 0), reedMat);
+      reed.position.set(PC.x + Math.cos(a) * rr, 0, PC.y + Math.sin(a) * rr); reed.rotation.z = Math.sin(k) * 0.15; scene.add(reed);
+    }
+    [[3.6, 2.2, 0.5], [-3.9, 1.2, 0.42], [-1.0, -4.0, 0.36], [2.4, -3.3, 0.3]].forEach(([x, z, sc], i) => {
+      const st = pebble(30 + i * 2.3); st.scale.set(sc * 1.2, sc * 0.55, sc); st.position.set(PC.x + x, 0, PC.y + z); scene.add(st);
+    });
   }
 
   /* Brume au sol, qui s'écarte autour du feu follet */
@@ -1298,10 +1333,10 @@ function buildForest() {
     const a = (i / 6) * Math.PI * 2 + 0.5, r = 10 + (i % 3) * 8;
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 2.4, 26, 24, 1, true), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: TIME, uS: { value: i * 1.7 } },
-      vertexShader: 'varying vec2 vUv; varying float vRim; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vRim = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: `uniform float uTime; uniform float uS; varying vec2 vUv; varying float vRim; ${NOISE}
+      vertexShader: 'varying vec2 vUv; varying float vRim; varying float vD; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vD = -mv.z; vRim = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: `uniform float uTime; uniform float uS; varying vec2 vUv; varying float vRim; varying float vD; ${NOISE}
         void main(){ float n = fbm(vec2(vUv.x * 6.0, vUv.y * 2.0 - uTime * 0.05 + uS));
-          float a = pow(clamp(vRim, 0.0, 1.0), 2.5) * smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.5, vUv.y) * (0.4 + n) * (0.6 + 0.4 * sin(uTime * 0.3 + uS));
+          float a = pow(clamp(vRim, 0.0, 1.0), 2.5) * smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.5, vUv.y) * (0.4 + n) * (0.6 + 0.4 * sin(uTime * 0.3 + uS)) * smoothstep(3.0, 12.0, vD);
           gl_FragColor = vec4(vec3(1.0, 0.72, 0.45) * a * 0.12, 1.0); }`
     }));
     shaft.position.set(Math.cos(a) * r, 12, Math.sin(a) * r); shaft.rotation.set(0.35, a, 0.2);
@@ -1607,9 +1642,9 @@ const sound = (() => {
     // vent du soir : souffle grave, en rafales lentes
     const wsrc = ctx.createBufferSource(); wsrc.buffer = noise(4, 2); wsrc.loop = true;
     const wlp = ctx.createBiquadFilter(); wlp.type = 'lowpass'; wlp.frequency.value = 420; wlp.Q.value = 0.7;
-    const wg = ctx.createGain(); wg.gain.value = 0.05;
+    const wg = ctx.createGain(); wg.gain.value = 0.085;
     const wl1 = ctx.createOscillator(); wl1.frequency.value = 0.06; const wl1g = ctx.createGain(); wl1g.gain.value = 260; wl1.connect(wl1g).connect(wlp.frequency); wl1.start();
-    const wl2 = ctx.createOscillator(); wl2.frequency.value = 0.11; const wl2g = ctx.createGain(); wl2g.gain.value = 0.03; wl2.connect(wl2g).connect(wg.gain); wl2.start();
+    const wl2 = ctx.createOscillator(); wl2.frequency.value = 0.11; const wl2g = ctx.createGain(); wl2g.gain.value = 0.045; wl2.connect(wl2g).connect(wg.gain); wl2.start();
     wsrc.connect(wlp).connect(wg).connect(amb); wsrc.start();
     // souffle du feu follet quand il roule
     const rsrc = ctx.createBufferSource(); rsrc.buffer = noise(2); rsrc.loop = true;
@@ -1618,15 +1653,15 @@ const sound = (() => {
     // la forêt vit : grillons du crépuscule et oiseaux lointains, joués au hasard
     setInterval(() => {
       if (!on || document.hidden) return;
-      if (Math.random() < 0.07) crickets();
-      if (Math.random() < 0.014) bird();
+      if (Math.random() < 0.09) crickets();
+      if (Math.random() < 0.02) bird();
     }, 250);
   };
   const crickets = () => {
     const out = pan(Math.random() * 1.6 - 0.8), f = 4200 + Math.random() * 600, n = 4 + Math.floor(Math.random() * 5), t0 = ctx.currentTime + 0.02;
     for (let k = 0; k < n; k++) {
       const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + k * 0.075; o.type = 'sine'; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.0032, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.006, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
       o.connect(g).connect(out); o.start(t); o.stop(t + 0.05);
     }
   };
@@ -1636,7 +1671,7 @@ const sound = (() => {
     for (let k = 0; k < n; k++) {
       const o = ctx.createOscillator(), g = ctx.createGain(), up = k % 2 === 0, d = 0.08 + Math.random() * 0.06;
       o.type = 'sine'; o.frequency.setValueAtTime(base * (up ? 0.85 : 1.25), t); o.frequency.exponentialRampToValueAtTime(base * (up ? 1.3 : 0.9), t + d);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.009, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.016, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.02); t += d + 0.05 + Math.random() * 0.08;
     }
   };
@@ -1707,21 +1742,21 @@ const sound = (() => {
   btn.addEventListener('click', () => set(!on));
   return {
     set,
-    speed(v) { if (!on) return; filter.frequency.setTargetAtTime(500 + v * 90, ctx.currentTime, 0.2); rollG.gain.setTargetAtTime(Math.min(v / 9, 1) * 0.045, ctx.currentTime, 0.15); rollF.frequency.setTargetAtTime(700 + v * 160, ctx.currentTime, 0.2); },
+    speed(v) { if (!on) return; filter.frequency.setTargetAtTime(500 + v * 90, ctx.currentTime, 0.2); rollG.gain.setTargetAtTime(Math.min(v / 9, 1) * 0.03, ctx.currentTime, 0.15); rollF.frequency.setTargetAtTime(700 + v * 160, ctx.currentTime, 0.2); },
     jump() {
       if (!on) return;
       const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
       o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(760, t + 0.2);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
       o.connect(g).connect(fx); o.start(t); o.stop(t + 0.4);
     },
     blip(f = 880, vol = 0.04, dur = 0.15) {
-      if (!on) return;
+      if (!on) return; vol *= 0.7;
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f;
       g.gain.setValueAtTime(vol, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
       o.connect(g).connect(fx); o.start(); o.stop(ctx.currentTime + dur + 0.02);
     },
-    ambient(h, w) { if (!ctx || !hum) return; hum.gain.setTargetAtTime(on ? h * 0.045 : 0, ctx.currentTime, 0.4); water.gain.setTargetAtTime(on ? w * 0.07 : 0, ctx.currentTime, 0.4); },
+    ambient(h, w) { if (!ctx || !hum) return; hum.gain.setTargetAtTime(on ? h * 0.06 : 0, ctx.currentTime, 0.4); water.gain.setTargetAtTime(on ? w * 0.11 : 0, ctx.currentTime, 0.4); },
     chime() {
       if (!on) return;
       const f = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093][Math.floor(Math.random() * 6)];
@@ -1734,12 +1769,12 @@ const sound = (() => {
       const len = 0.35, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
       const src = ctx.createBufferSource(); src.buffer = buf; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
-      const g = ctx.createGain(); g.gain.value = 0.16 * v; src.connect(hp).connect(g).connect(fx); src.start();
+      const g = ctx.createGain(); g.gain.value = 0.1 * v; src.connect(hp).connect(g).connect(fx); src.start();
     },
     arpeggio() {
       if (!on) return;
       [523.25, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t0 = ctx.currentTime + i * 0.09; o.type = 'triangle'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.2); o.connect(g).connect(fx); o.start(t0); o.stop(t0 + 1.3); });
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.035, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.2); o.connect(g).connect(fx); o.start(t0); o.stop(t0 + 1.3); });
     },
     knock(v = 0.5) {
       if (!on) return;
@@ -1747,7 +1782,7 @@ const sound = (() => {
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4);
       const src = ctx.createBufferSource(); src.buffer = buf;
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500 + v * 900;
-      const g = ctx.createGain(); g.gain.value = 0.35 * v;
+      const g = ctx.createGain(); g.gain.value = 0.14 * v;
       src.connect(lp).connect(g).connect(fx); src.start();
     },
     whoosh(up = true) {
@@ -1757,7 +1792,7 @@ const sound = (() => {
       const src = ctx.createBufferSource(); src.buffer = buf;
       const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
       bp.frequency.setValueAtTime(up ? 200 : 3000, ctx.currentTime); bp.frequency.exponentialRampToValueAtTime(up ? 3500 : 180, ctx.currentTime + len);
-      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + len * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + len);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + len * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + len);
       src.connect(bp).connect(g).connect(fx); src.start();
     }
   };
