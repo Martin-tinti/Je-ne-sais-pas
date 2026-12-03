@@ -14,7 +14,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ➜ À personnaliser
@@ -570,126 +570,234 @@ const beam = (pl, H, r0, r1) => {
   pl.beam = m.material.uniforms;
 };
 const faceY = (pl) => Math.atan2(pl.dir.x, pl.dir.z);
+const leavesMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
+leavesMat.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer });
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vWP;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x += sin(uTime * 0.7 + position.y * 0.5 + position.z * 0.3) * 0.08;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uPlayer;')
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
+      totalEmissiveRadiance += vec3(0.25, 0.85, 0.75) * rim * (0.12 + 0.6 * exp(-distance(vWP, uPlayer) * 0.12));`);
+};
+
+// Pierre brute : sommets fusionnés puis déformés par du bruit, sans fissures aux arêtes
+const roughen = (geo, amt = 0.12, freq = 1.6, seed = 0) => {
+  geo.deleteAttribute('normal'); if (geo.attributes.uv) geo.deleteAttribute('uv');
+  geo = mergeVertices(geo); geo.computeVertexNormals();
+  const p = geo.attributes.position, n = geo.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = (vnoise(x * freq + seed, z * freq + y * freq * 0.7 + seed) - 0.5) * 2 * amt + (vnoise(x * freq * 3 + 5, y * freq * 3 + z * 2) - 0.5) * amt * 0.6;
+    p.setXYZ(i, x + n.getX(i) * k, y + n.getY(i) * k, z + n.getZ(i) * k);
+  }
+  geo.computeVertexNormals(); return geo;
+};
+const taper = (geo, h, k) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 - Math.max(0, p.getY(i) + h / 2) / h * k; p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f); } return geo; };
+const stoneMesh = (geo) => { const m = new THREE.Mesh(geo, porcelain); m.castShadow = m.receiveShadow = true; return m; };
+const leafClump = (r, x, y, z) => {
+  const g = new THREE.IcosahedronGeometry(r, 1); const gp = g.attributes.position;
+  for (let j = 0; j < gp.count; j++) { const v = new THREE.Vector3().fromBufferAttribute(gp, j); v.multiplyScalar(1 + (hash(v.x * 7 + x, v.y * 5 + z) - 0.5) * 0.3); gp.setXYZ(j, v.x, v.y * 0.7, v.z); }
+  g.computeVertexNormals();
+  const c = new THREE.Color().setHSL(0.46, 0.45, 0.08); const cc = new Float32Array(gp.count * 3); for (let j = 0; j < gp.count; j++) cc.set([c.r, c.g, c.b], j * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+  const m = new THREE.Mesh(g, leavesMat); m.position.set(x, y, z); m.castShadow = true; return m;
+};
+const crystalMat = () => new THREE.ShaderMaterial({
+  uniforms: { uTime: TIME, uNear: { value: 0 }, uColor: { value: new THREE.Color(0x5affd6) } },
+  vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: `uniform float uTime; uniform float uNear; uniform vec3 uColor; varying vec3 vN; varying vec3 vV; varying vec3 vP; ${NOISE}
+    void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.5); float n = fbm(vP.xy * 3.0 + uTime * 0.3);
+      vec3 c = mix(uColor * 0.35, vec3(0.9, 1.0, 0.96), f) * (0.9 + n * 0.8) * (1.0 + uNear * 0.9);
+      gl_FragColor = vec4(c, 1.0); }`
+});
+const FAIRY = [];
+const fairyRing = (pl, r, gap = 0.55) => {
+  const base = Math.atan2(pl.dir.z, pl.dir.x), n = Math.round((Math.PI * 2 * r) / 0.75);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    let da = a - base; da = Math.atan2(Math.sin(da), Math.cos(da));
+    if (Math.abs(da) < gap) continue;
+    const rr = r + (hash(i, r) - 0.5) * 0.5;
+    FAIRY.push([pl.pos.x + Math.cos(a) * rr, pl.pos.z + Math.sin(a) * rr, 0.7 + hash(i * 3, r) * 0.9, new THREE.Color(pl.color).getHex()]);
+  }
+};
+// Voile du portail : l'image flotte dans l'arche, ses bords se dissolvent en brume lumineuse
+const veilMat = (tex, w, H, h, color) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  uniforms: { ...U, uTex: { value: tex }, uImg: { value: new THREE.Vector2(1, 1) }, uSize: { value: new THREE.Vector2(w, H) }, uH: { value: h }, uNear: { value: 0 }, uColor: { value: new THREE.Color(color) } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D uTex; uniform vec2 uImg; uniform vec2 uSize; uniform float uH; uniform float uNear; uniform float uTime; uniform vec3 uColor; varying vec2 vUv; ${COVER} ${NOISE}
+    void main(){
+      vec2 P = (vUv - vec2(0.5, 0.0)) * uSize; float hw = uSize.x * 0.5;
+      float sd = P.y < uH ? max(abs(P.x) - hw, -P.y) : length(P - vec2(0.0, uH)) - hw;
+      float n = fbm(P * 1.1 + vec2(0.0, -uTime * 0.25));
+      float edge = sd + (n - 0.5) * 0.7;
+      float alpha = smoothstep(0.05, -0.55, edge);
+      vec2 uv = vUv;
+      uv += vec2(sin(vUv.y * 14.0 + uTime * 1.3), cos(vUv.x * 11.0 + uTime)) * 0.004 * (1.0 - uNear * 0.6);
+      float line = uNear * 1.25 - 0.1;
+      float wave = smoothstep(0.12, 0.0, abs(vUv.y - line)) * (1.0 - smoothstep(0.85, 1.0, uNear));
+      vec2 c = cover((uv - 0.5) * (1.0 - 0.05 * uNear) + 0.5, uSize, uImg);
+      vec3 col = texture2D(uTex, c).rgb;
+      float l = dot(col, vec3(0.299, 0.587, 0.114));
+      col = mix(vec3(l) * vec3(0.55, 0.8, 0.78), col, smoothstep(line + 0.02, line - 0.02, vUv.y));
+      col *= 0.45 + 0.6 * uNear;
+      col = mix(col, vec3(0.08, 0.22, 0.22), (1.0 - uNear) * 0.35 * n);
+      col += uColor * wave * 0.9;
+      col += uColor * smoothstep(-0.7, -0.02, edge) * (0.35 + 1.1 * uNear) * (0.6 + 0.4 * n);
+      gl_FragColor = vec4(col, alpha * (0.8 + 0.2 * uNear));
+    }`
+});
 
 function buildPlaces() {
-  PLACES.forEach((pl) => {
+  PLACES.forEach((pl, idx) => {
     const rotY = faceY(pl);
     if (pl.type === 'project') {
+      // Arche de pierre ; l'image flotte dans l'ouverture comme un voile magique
       const portrait = pl.project.id === 'noctis';
-      const w = portrait ? 3.6 : 6.2, h = portrait ? 4.8 : 4.0;
+      const w = portrait ? 3.4 : 4.6, h = portrait ? 4.2 : 3.4, hw = w / 2, H = h + hw;
       const g = new THREE.Group(); g.position.copy(pl.pos); g.rotation.y = rotY; scene.add(g);
       const tex = texLoader.load(pl.project.img, (t) => mat.uniforms.uImg.value.set(t.image.width, t.image.height));
       tex.colorSpace = THREE.SRGBColorSpace;
-      const mat = screenMat(tex, new THREE.Vector2(w, h), pl.color);
-      const screen = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-      screen.position.set(0, h / 2 + 1.0, 0.095);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, h + 0.24, 0.16), porcelain);
-      back.position.set(0, h / 2 + 1.0, 0); back.castShadow = true;
-      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.0, 0.22), porcelain); stem.position.set(0, 0.5, 0);
-      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.14, 48), porcelain); plinth.position.y = 0.07;
-      [stem, plinth].forEach((o) => { o.castShadow = true; o.receiveShadow = true; });
-      g.add(back, screen, stem, plinth);
-      const light = sprite(pl.color, Math.max(w, h) * 2.2, 0.05); light.position.set(0, h / 2 + 1, -0.4); g.add(light);
-      staticCyl(pl.pos.x, 0.5, pl.pos.z, 1.2, 1.0);
-      staticBox(pl.pos.x, h / 2 + 1, pl.pos.z, (w + 0.24) / 2, h / 2 + 0.12, 0.1, rotY);
-      groundRing(pl, 3.2, 0.3);
-      beam(pl, 30, 1.8, 4.2);
-      pl.uni = [mat.uniforms];
-      pl.focus = new THREE.Vector3(pl.pos.x, h / 2 + 1, pl.pos.z);
-      animated.push(() => { light.material.opacity = 0.03 + 0.14 * pl.glowV; });
-      interactive.push({ mesh: screen, place: pl }, { mesh: back, place: pl });
-      addLabel(pl, new THREE.Vector3(pl.pos.x, h + 2.4, pl.pos.z), pl.name, pl.project.kicker);
+      const mat = veilMat(tex, w, H, h, pl.color);
+      const veil = new THREE.Mesh(new THREE.PlaneGeometry(w, H), mat); veil.position.y = 0.25 + H / 2; veil.renderOrder = 4;
+      const pr = 0.4;
+      const pillarL = stoneMesh(roughen(taper(new THREE.CylinderGeometry(pr * 0.9, pr * 1.25, h + 0.4, 10, 8), h + 0.4, 0.15), 0.1, 1.8, idx)); pillarL.position.set(-hw - pr, (h + 0.4) / 2 + 0.1, 0);
+      const pillarR = stoneMesh(roughen(taper(new THREE.CylinderGeometry(pr * 0.9, pr * 1.25, h + 0.4, 10, 8), h + 0.4, 0.15), 0.1, 1.8, idx + 9)); pillarR.position.set(hw + pr, (h + 0.4) / 2 + 0.1, 0);
+      const arc = stoneMesh(roughen(new THREE.TorusGeometry(hw + pr, pr * 1.05, 10, 30, Math.PI), 0.12, 1.5, idx + 3)); arc.position.y = h + 0.25;
+      const step = stoneMesh(roughen(new THREE.BoxGeometry(w + 2.6, 0.3, 2.4, 6, 1, 3), 0.08, 1.2, idx + 5)); step.position.y = 0.1;
+      const key = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0).scale(1, 1.6, 1), crystalMat()); key.position.y = H + 0.75;
+      key.material.uniforms.uColor.value.set(pl.color);
+      g.add(veil, pillarL, pillarR, arc, step, key);
+      g.add(leafClump(0.9, -hw * 0.7, H + 0.5, 0.1), leafClump(0.7, -hw - pr, h * 0.85, 0.2), leafClump(0.55, hw * 0.4, H + 0.55, -0.1));
+      const glow = sprite(pl.color, w * 2.4, 0.05); glow.position.set(0, H / 2, -0.3); g.add(glow);
+      g.updateMatrixWorld(true);
+      [pillarL, pillarR].forEach((pp) => { const wp = new THREE.Vector3(); pp.getWorldPosition(wp); staticCyl(wp.x, (h + 0.4) / 2, wp.z, pr * 1.15, h + 0.4); });
+      staticBox(pl.pos.x, 0.12, pl.pos.z, (w + 2.6) / 2, 0.12, 1.2, rotY);
+      fairyRing(pl, 3.6);
+      beam(pl, 28, 1.2, 3.2);
+      pl.uni = [mat.uniforms, key.material.uniforms];
+      pl.focus = new THREE.Vector3(pl.pos.x, H / 2 + 0.25, pl.pos.z);
+      pl.arch = { hw, H, rotY, prev: null };
+      animated.push((t) => { glow.material.opacity = 0.03 + 0.16 * pl.glowV; key.rotation.y = t * 0.6; key.position.y = H + 0.75 + Math.sin(t * 1.4 + idx) * 0.08; });
+      interactive.push({ mesh: veil, place: pl }, { mesh: pillarL, place: pl }, { mesh: pillarR, place: pl }, { mesh: arc, place: pl });
+      addLabel(pl, new THREE.Vector3(pl.pos.x, H + 1.8, pl.pos.z), pl.name, pl.project.kicker);
     }
 
     if (pl.type === 'about') {
-      // L'arbre du studio, entouré de lanternes, et la sculpture lumineuse
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, 1.1, 64), porcelain); ped.position.set(pl.pos.x, 0.55, pl.pos.z); ped.castShadow = ped.receiveShadow = true; scene.add(ped);
-      staticCyl(pl.pos.x, 0.55, pl.pos.z, 1.8, 1.1);
-      const g = new THREE.Group(); g.position.set(pl.pos.x, 3.8, pl.pos.z); scene.add(g);
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.9, 64, 32), porcelain); core.castShadow = true;
-      const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.035, 12, 120), porcelain);
-      const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.025, 12, 120), porcelain);
-      g.add(core, ring1, ring2);
-      animated.push((t) => { ring1.rotation.set(t * 0.3, t * 0.2, 0); ring2.rotation.set(-t * 0.2, 0, t * 0.25); g.position.y = 3.8 + Math.sin(t) * 0.15; });
-      const hit = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.copy(g.position); scene.add(hit);
-      groundRing(pl, 3.4, 0.35); beam(pl, 24, 1.2, 3.2);
-      interactive.push({ mesh: hit, place: pl }, { mesh: ped, place: pl });
+      // Cercle de menhirs autour d'un cristal flottant
+      const base = Math.atan2(pl.dir.z, pl.dir.x);
+      for (let k = 0; k < 8; k++) {
+        const a = base + (k + 0.5) * (Math.PI * 2 / 8) + Math.PI / 8;
+        let da = a - base; da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) < 0.45) continue;
+        const hh = 1.7 + hash(k, 3) * 1.4;
+        const m = stoneMesh(roughen(taper(new THREE.BoxGeometry(0.8, hh, 0.55, 2, 6, 2), hh, 0.4), 0.09, 2.2, k * 4));
+        const x = pl.pos.x + Math.cos(a) * 3.6, z = pl.pos.z + Math.sin(a) * 3.6;
+        m.position.set(x, hh / 2 - 0.05, z); m.rotation.y = -a + Math.PI / 2; m.rotation.z = (hash(k, 9) - 0.5) * 0.15; scene.add(m);
+        staticBox(x, hh / 2, z, 0.4, hh / 2, 0.28, m.rotation.y);
+        interactive.push({ mesh: m, place: pl });
+      }
+      const altar = stoneMesh(roughen(new THREE.CylinderGeometry(1.3, 1.5, 0.5, 18, 1), 0.08, 1.4, 21)); altar.position.set(pl.pos.x, 0.25, pl.pos.z); scene.add(altar);
+      staticCyl(pl.pos.x, 0.25, pl.pos.z, 1.5, 0.5);
+      const g = new THREE.Group(); g.position.set(pl.pos.x, 2.6, pl.pos.z); scene.add(g);
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0).scale(1, 1.9, 1), crystalMat());
+      const shards = [0, 1, 2].map((k) => { const sh = new THREE.Mesh(new THREE.TetrahedronGeometry(0.18, 0), crystal.material); g.add(sh); return sh; });
+      const lamp = new THREE.PointLight(0x7affe0, 14, 14, 1.8);
+      g.add(crystal, lamp, sprite(0x5affd6, 5, 0.18));
+      animated.push((t) => { crystal.rotation.y = t * 0.35; g.position.y = 2.6 + Math.sin(t * 0.9) * 0.15; shards.forEach((sh, k) => { const a = t * 0.7 + k * 2.1; sh.position.set(Math.cos(a) * 1.4, Math.sin(t * 1.3 + k) * 0.4, Math.sin(a) * 1.4); sh.rotation.set(t, t * 1.3, 0); }); });
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(1.8, 12, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.copy(g.position); scene.add(hit);
+      fairyRing(pl, 5.2, 0.4); beam(pl, 24, 1, 2.6);
+      pl.uni = [crystal.material.uniforms];
+      interactive.push({ mesh: hit, place: pl }, { mesh: altar, place: pl });
       pl.focus = g.position.clone();
-      addLabel(pl, new THREE.Vector3(pl.pos.x, 6.6, pl.pos.z), pl.name, pl.kicker);
+      addLabel(pl, new THREE.Vector3(pl.pos.x, 5.4, pl.pos.z), pl.name, pl.kicker);
     }
 
     if (pl.type === 'offers') {
+      // Trois menhirs taillés, une ligne de rune et un cristal sur le plus haut
       const g = new THREE.Group(); g.position.copy(pl.pos); g.rotation.y = rotY; scene.add(g);
-      [['Lancement', '1 490 €', 3.2], ['Signature', '3 900 €', 5.0], ['Immersif', 'Sur devis', 4.1]].forEach(([n, price, hh], k) => {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(1.8, hh, 1.0), porcelain);
-        box.position.set((k - 1) * 3.2, hh / 2, 0); box.castShadow = box.receiveShadow = true;
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.03, hh * 0.7, 1.02), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x5affd6).multiplyScalar(1.6), toneMapped: false }));
-        strip.position.set((k - 1) * 3.2, hh / 2, 0);
-        g.add(box, strip);
+      [['Lancement', '1 490 €', 3.0], ['Signature', '3 900 €', 4.6], ['Immersif', 'Sur devis', 3.8]].forEach(([n, price, hh], k) => {
+        const m = stoneMesh(roughen(taper(new THREE.BoxGeometry(1.6, hh, 0.95, 3, 8, 2), hh, 0.3), 0.1, 1.8, k * 7 + 2));
+        m.position.set((k - 1) * 3.0, hh / 2 - 0.05, -Math.abs(k - 1) * 0.6); m.rotation.y = (k - 1) * -0.25;
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.04, hh * 0.55, 0.04), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x5affd6).multiplyScalar(1.8), toneMapped: false }));
+        strip.position.set(0, -hh * 0.05, 0.5); m.add(strip);
+        g.add(m);
+        if (k === 1) { const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0).scale(1, 1.7, 1), crystalMat()); cr.position.set(0, hh * 0.5 + 0.7, 0); m.add(cr); pl.uni = [cr.material.uniforms]; animated.push((t) => { cr.rotation.y = t * 0.6; cr.position.y = hh * 0.5 + 0.7 + Math.sin(t * 1.2) * 0.1; }); }
         g.updateMatrixWorld(true);
-        const wp = new THREE.Vector3(); box.getWorldPosition(wp);
-        staticBox(wp.x, hh / 2, wp.z, 0.9, hh / 2, 0.5, rotY);
-        interactive.push({ mesh: box, place: pl });
-        addLabel(pl, wp.clone().setY(hh + 0.9), price, n, 'label--small');
+        const wp = new THREE.Vector3(); m.getWorldPosition(wp);
+        staticBox(wp.x, hh / 2, wp.z, 0.8, hh / 2, 0.48, rotY + m.rotation.y);
+        interactive.push({ mesh: m, place: pl });
+        addLabel(pl, wp.clone().setY(hh + 1.0 + (k === 1 ? 1 : 0)), price, n, 'label--small');
       });
-      groundRing(pl, 5.8, 0.25); beam(pl, 24, 2.4, 5.5);
-      pl.focus = pl.pos.clone().setY(2.6);
-      addLabel(pl, pl.pos.clone().setY(7.6), pl.name, pl.sub);
+      fairyRing(pl, 6.2, 0.45); beam(pl, 24, 2, 5);
+      pl.focus = pl.pos.clone().setY(2.4);
+      addLabel(pl, pl.pos.clone().setY(8), pl.name, pl.sub);
     }
 
     if (pl.type === 'method') {
+      // Pierres de gué irrégulières, de plus en plus hautes
       const side = new THREE.Vector3(-pl.dir.z, 0, pl.dir.x);
       for (let k = 0; k < 4; k++) {
-        const hh = 0.12 + k * 0.1;
-        const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.35, hh, 64), porcelain);
-        disc.position.copy(pl.pos).addScaledVector(side, (k - 1.5) * 3.1).setY(hh / 2);
-        disc.receiveShadow = true; scene.add(disc);
-        staticCyl(disc.position.x, hh / 2, disc.position.z, 1.4, hh);
-        interactive.push({ mesh: disc, place: pl });
-        addLabel(pl, disc.position.clone().setY(1.6), `0${k + 1}`, ['Écoute', 'Maquettes', 'Code', 'Lancement'][k], 'label--small');
+        const hh = 0.18 + k * 0.1;
+        const st = stoneMesh(roughen(new THREE.CylinderGeometry(1.2, 1.35, hh, 16, 1), 0.1, 1.3, k * 11));
+        st.position.copy(pl.pos).addScaledVector(side, (k - 1.5) * 3.0).addScaledVector(pl.dir, Math.sin(k * 1.7) * 0.8).setY(hh / 2 - 0.02);
+        st.rotation.y = k * 1.3; scene.add(st);
+        staticCyl(st.position.x, hh / 2, st.position.z, 1.3, hh);
+        const glyph = sprite(0x5affd6, 2.2, 0.22); glyph.position.copy(st.position).setY(hh + 0.15); scene.add(glyph);
+        const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.16 + k * 0.03, 0).scale(1, 1.6, 1), crystalMat()); cr.position.copy(st.position).setY(hh + 0.7 + k * 0.1); scene.add(cr);
+        animated.push((t) => { cr.rotation.y = t * 0.8 + k; cr.position.y = hh + 0.7 + k * 0.1 + Math.sin(t * 1.5 + k) * 0.08; });
+        interactive.push({ mesh: st, place: pl });
+        addLabel(pl, st.position.clone().setY(1.6), `0${k + 1}`, ['Écoute', 'Maquettes', 'Code', 'Lancement'][k], 'label--small');
       }
-      groundRing(pl, 7, 0.2); beam(pl, 22, 2, 5);
+      fairyRing(pl, 7.2, 0.4); beam(pl, 22, 1.6, 4.5);
       pl.focus = pl.pos.clone().setY(1);
       addLabel(pl, pl.pos.clone().setY(4.4), pl.name, pl.sub);
     }
 
     if (pl.type === 'contact') {
-      const g = new THREE.Group(); g.position.set(pl.pos.x, 3.7, pl.pos.z); g.rotation.y = rotY; scene.add(g);
-      const torus = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.14, 24, 160), porcelain);
-      torus.castShadow = true;
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(3.0, 64), new THREE.ShaderMaterial({
+      // Anneau de pierres brutes envahi de feuillage, un tourbillon en son cœur
+      const g = new THREE.Group(); g.position.set(pl.pos.x, 3.5, pl.pos.z); g.rotation.y = rotY; scene.add(g);
+      const ring = stoneMesh(roughen(new THREE.TorusGeometry(3.0, 0.48, 10, 40), 0.18, 1.2, 33));
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(2.75, 64), new THREE.ShaderMaterial({
         transparent: true, side: THREE.DoubleSide, depthWrite: false,
         uniforms: { uTime: U.uTime, uNear: { value: 0 } },
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-        fragmentShader: `uniform float uTime; uniform float uNear; varying vec2 vUv;
+        fragmentShader: `uniform float uTime; uniform float uNear; varying vec2 vUv; ${NOISE}
           void main(){ vec2 p = vUv - 0.5; float r = length(p) * 2.0; float a = atan(p.y, p.x);
-            float s = sin(a * 5.0 + r * 14.0 - uTime * (2.0 + 2.0 * uNear)) * 0.5 + 0.5;
-            vec3 col = mix(vec3(0.02, 0.06, 0.08), mix(vec3(0.3, 1.0, 0.85), vec3(0.7, 0.55, 1.0), s), s * (1.0 - r));
-            col += vec3(1.0) * pow(1.0 - r, 5.0) * (0.6 + uNear);
-            gl_FragColor = vec4(col * (0.35 + 0.6 * uNear), smoothstep(1.0, 0.92, r) * 0.85); }`
+            float sw = fbm(vec2(a * 2.0 + r * 4.0 - uTime * (0.6 + 0.8 * uNear), r * 3.0));
+            float s = sin(a * 4.0 + r * 10.0 - uTime * (1.5 + 2.0 * uNear) + sw * 4.0) * 0.5 + 0.5;
+            vec3 col = mix(vec3(0.01, 0.04, 0.05), mix(vec3(0.3, 1.0, 0.85), vec3(0.65, 0.5, 1.0), s), s * (1.0 - r) * (0.5 + sw));
+            col += vec3(0.8, 1.0, 0.95) * pow(1.0 - r, 6.0) * (0.5 + uNear);
+            gl_FragColor = vec4(col * (0.4 + 0.7 * uNear), smoothstep(1.0, 0.85, r) * 0.9); }`
       }));
-      const base = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 0.9), porcelain); base.position.set(0, -3.45, 0); base.castShadow = base.receiveShadow = true;
-      g.add(torus, disc, base);
-      staticBox(pl.pos.x, 0.25, pl.pos.z, 1.1, 0.25, 0.6, rotY);
-      groundRing(pl, 3.6, 0.35); beam(pl, 24, 1.6, 4);
-      interactive.push({ mesh: disc, place: pl }, { mesh: torus, place: pl });
+      const baseL = stoneMesh(roughen(new THREE.BoxGeometry(1.4, 1.1, 1.3, 3, 2, 3), 0.12, 1.5, 41)); baseL.position.set(-1.6, -3.0, 0);
+      const baseR = stoneMesh(roughen(new THREE.BoxGeometry(1.2, 0.9, 1.2, 3, 2, 3), 0.12, 1.5, 47)); baseR.position.set(1.7, -3.1, 0.1);
+      g.add(ring, disc, baseL, baseR, leafClump(1.0, -2.2, 2.2, 0.2), leafClump(0.75, 2.6, 1.4, 0), leafClump(0.6, 0.6, 3.2, -0.2));
+      const lamp = new THREE.PointLight(0xa58bff, 10, 12, 1.8); g.add(lamp);
+      g.updateMatrixWorld(true);
+      [baseL, baseR].forEach((b) => { const wp = new THREE.Vector3(); b.getWorldPosition(wp); staticBox(wp.x, 0.5, wp.z, 0.7, 0.55, 0.65, rotY); });
+      fairyRing(pl, 4.4); beam(pl, 24, 1.4, 3.6);
+      interactive.push({ mesh: disc, place: pl }, { mesh: ring, place: pl });
       pl.uni = [disc.material.uniforms];
-      animated.push((t) => { torus.rotation.z = t * 0.25; });
       pl.focus = g.position.clone();
       addLabel(pl, new THREE.Vector3(pl.pos.x, 8.2, pl.pos.z), pl.name, pl.kicker);
     }
 
     if (pl.type === 'link') {
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 4.2, 0.4), porcelain);
-      slab.position.set(pl.pos.x, 2.1, pl.pos.z); slab.rotation.y = rotY; slab.castShadow = slab.receiveShadow = true;
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 3.2), new THREE.MeshBasicMaterial({ color: 0x9fb0ff, toneMapped: false }));
-      glow.position.copy(slab.position).addScaledVector(pl.dir, 0.21); glow.rotation.y = rotY;
-      scene.add(slab, glow);
-      staticBox(pl.pos.x, 2.1, pl.pos.z, 1.3, 2.1, 0.2, rotY);
-      groundRing(pl, 2.6, 0.3); beam(pl, 20, 1, 2.6);
+      const slab = stoneMesh(roughen(taper(new THREE.BoxGeometry(2.2, 3.8, 0.55, 3, 6, 2), 3.8, 0.2), 0.1, 1.8, 51));
+      slab.position.set(pl.pos.x, 1.85, pl.pos.z); slab.rotation.y = rotY; slab.rotation.z = 0.05;
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 2.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xdff7ff).multiplyScalar(1.5), toneMapped: false }));
+      glow.position.copy(slab.position).addScaledVector(pl.dir, 0.33); glow.rotation.y = rotY;
+      scene.add(slab, glow, leafClump(0.6, pl.pos.x + 0.6, 3.7, pl.pos.z));
+      staticBox(pl.pos.x, 1.9, pl.pos.z, 1.1, 1.9, 0.28, rotY);
+      fairyRing(pl, 2.8); beam(pl, 20, 0.8, 2.2);
       interactive.push({ mesh: slab, place: pl }, { mesh: glow, place: pl });
       pl.focus = slab.position.clone();
-      addLabel(pl, new THREE.Vector3(pl.pos.x, 5.6, pl.pos.z), pl.name, pl.kicker);
+      addLabel(pl, new THREE.Vector3(pl.pos.x, 5.4, pl.pos.z), pl.name, pl.kicker);
     }
   });
 }
@@ -762,19 +870,7 @@ function buildForest() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance += vec3(0.2, 0.55, 0.5) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 4.0) * 0.18;`);
   };
-  const leaves = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
-  leaves.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer });
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vWP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.x += sin(uTime * 0.7 + position.y * 0.5 + position.z * 0.3) * 0.08;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uPlayer;')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
-        totalEmissiveRadiance += vec3(0.25, 0.85, 0.75) * rim * (0.12 + 0.6 * exp(-distance(vWP, uPlayer) * 0.12));`);
-  };
+  const leaves = leavesMat;
   const trunkMesh = new THREE.Mesh(mergeGeometries(trunks), bark); trunkMesh.castShadow = trunkMesh.receiveShadow = true;
   const crownMesh = new THREE.Mesh(mergeGeometries(crowns), leaves); crownMesh.castShadow = true;
   scene.add(trunkMesh, crownMesh);
@@ -797,6 +893,7 @@ function buildForest() {
       const n = 3 + Math.floor(Math.random() * 6), hue = Math.random() < 0.65 ? 0x5affd6 : (Math.random() < 0.5 ? 0xb48cff : 0x7ad0ff);
       for (let i = 0; i < n; i++) spots.push([x + (Math.random() - 0.5) * 1.6, z + (Math.random() - 0.5) * 1.6, 0.7 + Math.random() * 1.6, hue]);
     }
+    spots.push(...FAIRY);
     const mesh = new THREE.InstancedMesh(mg, new THREE.ShaderMaterial({
       uniforms: { ...U, ...THREE.UniformsLib.fog }, fog: true,
       vertexShader: `uniform float uTime; uniform vec3 uPlayer; varying float vCap; varying vec3 vCol; varying float vNear;
@@ -1451,7 +1548,7 @@ const renderPage = (place) => {
 
 
 let currentPlace = null;
-function teleportBall(p) { ballBody.position.set(p.x, BALL_R + 0.05, p.z); ballBody.velocity.setZero(); ballBody.angularVelocity.setZero(); target.p = null; ballPos.copy(ballBody.position); }
+function teleportBall(p) { PLACES.forEach((q) => { if (q.arch) q.arch.prev = null; }); ballBody.position.set(p.x, BALL_R + 0.05, p.z); ballBody.velocity.setZero(); ballBody.angularVelocity.setZero(); target.p = null; ballPos.copy(ballBody.position); }
 function enter(place) {
   if (busy || panelOpen) return;
   busy = true; stepDone('enter'); setNear(null); keys.clear(); target.p = null;
@@ -1575,6 +1672,18 @@ const loop = () => {
 
   animated.forEach((f) => f(t));
   marker.rotation.y = t;
+
+  // traverser une arche en roulant fait entrer dans le projet
+  if (started && !busy && !panelOpen) {
+    for (const p of PLACES) {
+      if (!p.arch) continue;
+      const dx = ballPos.x - p.pos.x, dz = ballPos.z - p.pos.z;
+      const c = Math.cos(p.arch.rotY), s2 = Math.sin(p.arch.rotY);
+      const lx = dx * c - dz * s2, lz = dx * s2 + dz * c;
+      if (p.arch.prev !== null && p.arch.prev > 0 && lz <= 0 && Math.abs(lx) < p.arch.hw - 0.2 && ballPos.y < p.arch.H && speed > 0.8) { p.arch.prev = lz; enter(p); break; }
+      p.arch.prev = Math.abs(lx) < p.arch.hw + 2 ? lz : null;
+    }
+  }
 
   // lieu le plus proche
   let best = null, bd = Infinity;

@@ -6,7 +6,9 @@ Site d'un studio de création web en deux versions :
   On guide un feu follet (vraie physique) : clic / toucher pour s'y rendre, flèches ou ZQSD, Espace pour sauter.
   Arbres tordus au feuillage bordé de lumière, champignons bioluminescents, herbe aux pointes lumineuses,
   brume qui s'écarte devant le feu follet, étang étoilé, rayons de lune, aurore, pierres à runes qui
-  s'éveillent à son approche. Près d'un lieu, « Entrer » ouvre un vortex vers sa page.
+  s'éveillent à son approche. Les projets sont des arches de pierre où l'image flotte comme un voile ;
+  les traverser en roulant (ou appuyer sur « Entrer ») ouvre un vortex vers leur page. Chaque lieu est
+  entouré d'un cercle de fées.
 - **`site.html` — la version classique** : tout le site sur une page, avec shaders sur les photos.
 
 ## Voir le site en local
