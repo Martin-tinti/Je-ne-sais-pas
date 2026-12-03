@@ -2,12 +2,11 @@
 
 Site d'un studio de création web en deux versions :
 
-- **`index.html` — l'île 3D** : galerie de sculptures en porcelaine sur une île flottante la nuit ; une boule de lumière y roule (vraie physique).
-  Shaders : ondes de lumière au sol, liseré et matérialisation de la porcelaine, aurore, mer de nuages,
-  écrans révélés en couleur à l'approche, surface d'énergie de la boule, vortex de portail.
-  Clic / toucher pour s'y rendre, flèches ou ZQSD pour la piloter, Espace pour sauter ; on renverse les
-  tonneaux et les caisses. Les projets sont des écrans sur socles ; près d'un lieu, un bouton « Entrer »
-  ouvre un portail vers sa page. Barre de destinations, guide, qualité automatique.
+- **`index.html` — la forêt enchantée** : une île flottante couverte d'une forêt magique la nuit.
+  On guide un feu follet (vraie physique) : clic / toucher pour s'y rendre, flèches ou ZQSD, Espace pour sauter.
+  Arbres tordus au feuillage bordé de lumière, champignons bioluminescents, herbe aux pointes lumineuses,
+  brume qui s'écarte devant le feu follet, étang étoilé, rayons de lune, aurore, pierres à runes qui
+  s'éveillent à son approche. Près d'un lieu, « Entrer » ouvre un vortex vers sa page.
 - **`site.html` — la version classique** : tout le site sur une page, avec shaders sur les photos.
 
 ## Voir le site en local
@@ -56,7 +55,6 @@ commercial, selon la [licence Unsplash](https://unsplash.com/license) :
 ## Crédits 3D
 
 Modèles 3D et éclairage HDRI : [Poly Haven](https://polyhaven.com), licence
-[CC0](https://polyhaven.com/license) (domaine public, usage commercial libre). Les modèles sont affichés
-dans une matière porcelaine unique.
+[CC0](https://polyhaven.com/license) (domaine public, usage commercial libre). Les rochers sont affichés dans une matière de pierre à runes.
 
-Modèles : Barrel_01, painted_wooden_bench, namaqualand_boulder_02, ceramic_vase_01. HDRI : kloppenheim_07_puresky.
+Modèle : namaqualand_boulder_02. HDRI : kloppenheim_07_puresky. Arbres, champignons et effets : générés par le code.
