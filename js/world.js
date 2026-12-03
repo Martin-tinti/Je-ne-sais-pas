@@ -108,7 +108,7 @@ try {
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 1.3;
 renderer.shadowMap.enabled = quality === 'high';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -140,7 +140,7 @@ const RUNES = `
   }
 `;
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(SKY, 0.02);
+scene.fog = new THREE.FogExp2(0x04100f, 0.014);
 scene.background = new THREE.Color(SKY);
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: TIME },
@@ -202,7 +202,12 @@ const finalPass = new ShaderPass({
       vec3 deep = mix(uPColor * 0.25, vec3(0.02, 0.02, 0.05), smoothstep(0.0, R, pr));
       col = mix(col, deep + uPColor * fbm(tw * 6.0 - uTime) * 0.3, inside);
       col += uPColor * ring * 2.5;
-      col *= 1.0 - d * 0.9;
+      col = clamp(col, vec3(0.0), vec3(24.0));
+      float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = max(mix(vec3(lum), col, 1.1), vec3(0.0));
+      col = col * col * 0.18 + col * 0.92;
+      col *= mix(vec3(0.9, 1.0, 1.05), vec3(1.08, 1.02, 0.94), smoothstep(0.05, 0.9, lum));
+      col *= 1.0 - d * 1.1;
       col += (fract(sin(dot(vUv * vec2(1931.0, 1093.0) + fract(uTime), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.012;
       gl_FragColor = vec4(col, 1.0);
     }`
@@ -229,7 +234,7 @@ porcelain.onBeforeCompile = (sh) => {
       if (dn > rv) discard;`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       vec3 vd = normalize(vViewPosition);
-      float fres = pow(1.0 - abs(dot(normal, vd)), 3.0);
+      float fres = pow(clamp(1.0 - abs(dot(normal, vd)), 0.0, 1.0), 3.0);
       float awake = exp(-distance(vWP, uPlayer) * 0.22);
       float rn = runes(vWP, vWN) * (0.08 + 1.6 * awake) * (0.8 + 0.2 * sin(uTime * 2.0 + vWP.x));
       totalEmissiveRadiance += vec3(0.3, 1.0, 0.85) * rn;
@@ -563,14 +568,31 @@ const beam = (pl, H, r0, r1) => {
     vertexShader: `varying vec2 vUv; varying float vRim;
       void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix * normal); vRim = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 uColor; uniform float uGlow; uniform float uTime; varying vec2 vUv; varying float vRim;
-      void main(){ float a = pow(1.0 - vUv.y, 2.5) * pow(vRim, 3.0);
+      void main(){ float a = pow(clamp(1.0 - vUv.y, 0.0, 1.0), 2.5) * pow(clamp(vRim, 0.0, 1.0), 3.0);
         gl_FragColor = vec4(uColor * a * (0.035 + 0.22 * uGlow), 1.0); }`
   }));
   m.position.set(pl.pos.x, H / 2, pl.pos.z); scene.add(m);
   pl.beam = m.material.uniforms;
 };
 const faceY = (pl) => Math.atan2(pl.dir.x, pl.dir.z);
-const leavesMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
+const leavesMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+// Une touffe de feuillage arrondie : sommets fusionnés, bosses douces, dégradé du sombre (dessous) au clair (dessus)
+const foliage = (r, cx, cy, cz, seed = 0, tint = 0) => {
+  let g = new THREE.IcosahedronGeometry(r, 3);
+  g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g);
+  const gp = g.attributes.position, cc = new Float32Array(gp.count * 3), c = new THREE.Color();
+  for (let j = 0; j < gp.count; j++) {
+    const x = gp.getX(j), y = gp.getY(j), z = gp.getZ(j);
+    const k = 1 + (vnoise(x * 1.6 / r + seed, (y + z) * 1.6 / r) - 0.5) * 0.32 + (vnoise(x * 4 / r, z * 4 / r + seed) - 0.5) * 0.12;
+    gp.setXYZ(j, x * k + cx, y * k * 0.78 + cy, z * k + cz);
+    const up = (y / r + 1) / 2;
+    c.setHSL(0.44 + tint + vnoise(x + seed, z) * 0.05, 0.5, 0.035 + up * up * 0.11);
+    cc.set([c.r, c.g, c.b], j * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+  g.computeVertexNormals();
+  return g;
+};
 leavesMat.onBeforeCompile = (sh) => {
   Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer });
   sh.vertexShader = sh.vertexShader
@@ -580,7 +602,7 @@ leavesMat.onBeforeCompile = (sh) => {
   sh.fragmentShader = sh.fragmentShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec3 uPlayer;')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
+      float rim = pow(clamp(1.0 - abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 3.0);
       totalEmissiveRadiance += vec3(0.25, 0.85, 0.75) * rim * (0.12 + 0.6 * exp(-distance(vWP, uPlayer) * 0.12));`);
 };
 
@@ -599,18 +621,13 @@ const roughen = (geo, amt = 0.12, freq = 1.6, seed = 0) => {
 const taper = (geo, h, k) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 - Math.max(0, p.getY(i) + h / 2) / h * k; p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f); } return geo; };
 const stoneMesh = (geo) => { const m = new THREE.Mesh(geo, porcelain); m.castShadow = m.receiveShadow = true; return m; };
 const leafClump = (r, x, y, z) => {
-  const g = new THREE.IcosahedronGeometry(r, 1); const gp = g.attributes.position;
-  for (let j = 0; j < gp.count; j++) { const v = new THREE.Vector3().fromBufferAttribute(gp, j); v.multiplyScalar(1 + (hash(v.x * 7 + x, v.y * 5 + z) - 0.5) * 0.3); gp.setXYZ(j, v.x, v.y * 0.7, v.z); }
-  g.computeVertexNormals();
-  const c = new THREE.Color().setHSL(0.46, 0.45, 0.08); const cc = new Float32Array(gp.count * 3); for (let j = 0; j < gp.count; j++) cc.set([c.r, c.g, c.b], j * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(cc, 3));
-  const m = new THREE.Mesh(g, leavesMat); m.position.set(x, y, z); m.castShadow = true; return m;
+  const m = new THREE.Mesh(foliage(r, 0, 0, 0, x * 0.7 + z), leavesMat); m.position.set(x, y, z); m.castShadow = true; return m;
 };
 const crystalMat = () => new THREE.ShaderMaterial({
   uniforms: { uTime: TIME, uNear: { value: 0 }, uColor: { value: new THREE.Color(0x5affd6) } },
   vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
   fragmentShader: `uniform float uTime; uniform float uNear; uniform vec3 uColor; varying vec3 vN; varying vec3 vV; varying vec3 vP; ${NOISE}
-    void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.5); float n = fbm(vP.xy * 3.0 + uTime * 0.3);
+    void main(){ float f = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 1.5); float n = fbm(vP.xy * 3.0 + uTime * 0.3);
       vec3 c = mix(uColor * 0.35, vec3(0.9, 1.0, 0.96), f) * (0.9 + n * 0.8) * (1.0 + uNear * 0.9);
       gl_FragColor = vec4(c, 1.0); }`
 });
@@ -771,7 +788,7 @@ function buildPlaces() {
             float sw = fbm(vec2(a * 2.0 + r * 4.0 - uTime * (0.6 + 0.8 * uNear), r * 3.0));
             float s = sin(a * 4.0 + r * 10.0 - uTime * (1.5 + 2.0 * uNear) + sw * 4.0) * 0.5 + 0.5;
             vec3 col = mix(vec3(0.01, 0.04, 0.05), mix(vec3(0.3, 1.0, 0.85), vec3(0.65, 0.5, 1.0), s), s * (1.0 - r) * (0.5 + sw));
-            col += vec3(0.8, 1.0, 0.95) * pow(1.0 - r, 6.0) * (0.5 + uNear);
+            col += vec3(0.8, 1.0, 0.95) * pow(clamp(1.0 - r, 0.0, 1.0), 6.0) * (0.5 + uNear);
             gl_FragColor = vec4(col * (0.4 + 0.7 * uNear), smoothstep(1.0, 0.85, r) * 0.9); }`
       }));
       const baseL = stoneMesh(roughen(new THREE.BoxGeometry(1.4, 1.1, 1.3, 3, 2, 3), 0.12, 1.5, 41)); baseL.position.set(-1.6, -3.0, 0);
@@ -818,13 +835,13 @@ const addProp = (id, x, z, y, shape, half, mass, rotY = 0) => {
   props.push({ mesh, body, home });
 };
 function buildForest() {
-  const free = (x, z, place = 6.5, path = 2.6) => Math.hypot(x, z) < R - 2.5 && !nearPlace(x, z, place) && !onPath(x, z, path) && Math.hypot(x + 11, z - 2) > 6;
+  const free = (x, z, place = 6.5, path = 2.6) => Math.hypot(x, z) < R - 2.5 && !nearPlace(x, z, place) && !onPath(x, z, path) && Math.hypot(x + 11, z - 2) > 6 && Math.hypot(x, z + 12.5) > 4;
 
   /* Arbres tordus, feuillage sombre bordé de lumière */
-  const trunks = [], crowns = [], lights = [];
+  const trunks = [], crowns = [], lights = [], beads = [];
   const col = new THREE.Color();
-  const makeTree = (x, z, s) => {
-    const h = (5 + Math.random() * 4) * s, ph = Math.random() * 6, bend = 0.4 + Math.random() * 0.6;
+  const makeTree = (x, z, s, hOver) => {
+    const h = hOver || (5 + Math.random() * 4) * s, ph = Math.random() * 6, bend = 0.4 + Math.random() * 0.6;
     const tg = new THREE.CylinderGeometry(0.16 * s, 0.42 * s, h, 9, 12, false).translate(0, h / 2, 0);
     const tp = tg.attributes.position;
     for (let i = 0; i < tp.count; i++) {
@@ -837,20 +854,22 @@ function buildForest() {
     tg.translate(x, 0, z); tg.computeVertexNormals(); trunks.push(tg);
     const topX = x + Math.sin(3 + ph) * bend * s, topZ = z + Math.cos(2.3 + ph) * bend * 0.7 * s;
     const n = 4 + Math.floor(Math.random() * 4);
+    const strands = s > 2 ? 9 : 2;
     for (let i = 0; i < n; i++) {
-      const r = (1.1 + Math.random() * 1.3) * s;
-      const g = new THREE.IcosahedronGeometry(r, 1);
-      const gp = g.attributes.position;
-      for (let j = 0; j < gp.count; j++) { const v = new THREE.Vector3().fromBufferAttribute(gp, j); v.multiplyScalar(1 + (Math.random() - 0.5) * 0.25); gp.setXYZ(j, v.x, v.y * 0.75, v.z); }
-      const a = Math.random() * Math.PI * 2, d = Math.random() * 1.4 * s;
-      g.translate(topX + Math.cos(a) * d, h - 0.3 * s + (Math.random() - 0.3) * 1.4 * s, topZ + Math.sin(a) * d);
-      g.computeVertexNormals();
-      const c = col.setHSL(0.45 + Math.random() * 0.08, 0.45, 0.06 + Math.random() * 0.05);
-      const cc = new Float32Array(gp.count * 3); for (let j = 0; j < gp.count; j++) cc.set([c.r, c.g, c.b], j * 3);
-      g.setAttribute('color', new THREE.BufferAttribute(cc, 3));
-      crowns.push(g);
+      const r = (1.2 + Math.random() * 1.2) * s;
+      const a = Math.random() * Math.PI * 2, d = Math.random() * 1.5 * s;
+      const cx = topX + Math.cos(a) * d, cy = h - 0.2 * s + (Math.random() - 0.3) * 1.3 * s, cz = topZ + Math.sin(a) * d;
+      crowns.push(foliage(r, cx, cy, cz, i * 3.7 + x, (Math.random() - 0.5) * 0.04));
       // lumières suspendues sous le feuillage
-      if (Math.random() < 0.75) for (let k = 0; k < 2; k++) lights.push([topX + Math.cos(a + k) * d * 1.2, h - 1.2 * s - Math.random() * 1.4 * s, topZ + Math.sin(a + k) * d * 1.2]);
+      if (Math.random() < 0.6) lights.push([cx + (Math.random() - 0.5) * r, cy - r * 0.7 - Math.random() * 0.6 * s, cz + (Math.random() - 0.5) * r]);
+      // perles de lumière qui pendent des branches
+      for (let k = 0; k < strands; k++) {
+        if (Math.random() > 0.7 && s < 2) continue;
+        const ang = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * r * 0.8;
+        const sx = cx + Math.cos(ang) * rr, sz = cz + Math.sin(ang) * rr, sy = cy - r * 0.55;
+        const L = (1 + Math.random() * 2.2) * Math.min(s, 2.4), seed = Math.random(), nb = 8 + Math.floor(L * 2);
+        for (let b = 0; b <= nb; b++) beads.push(sx, sy - (L * b) / nb, sz, b / nb, seed);
+      }
     }
     staticCyl(x, 2, z, 0.45 * s, 4);
   };
@@ -865,15 +884,43 @@ function buildForest() {
     if (!free(x, z, 7.5, 3.2)) continue;
     makeTree(x, z, 0.8 + Math.random() * 0.6); made++;
   }
+  // L'arbre-mère : une canopée haute sous laquelle on voit les arches
+  makeTree(0, -12.5, 2.3, 13);
   const bark = new THREE.MeshStandardMaterial({ color: 0x1d1a17, roughness: 1 });
   bark.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance += vec3(0.2, 0.55, 0.5) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 4.0) * 0.18;`);
+      totalEmissiveRadiance += vec3(0.2, 0.55, 0.5) * pow(clamp(1.0 - abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 4.0) * 0.18;`);
   };
   const leaves = leavesMat;
   const trunkMesh = new THREE.Mesh(mergeGeometries(trunks), bark); trunkMesh.castShadow = trunkMesh.receiveShadow = true;
   const crownMesh = new THREE.Mesh(mergeGeometries(crowns), leaves); crownMesh.castShadow = true;
   scene.add(trunkMesh, crownMesh);
+  {
+    const arr = new Float32Array(beads), n = arr.length / 5;
+    const pos = new Float32Array(n * 3), tt = new Float32Array(n), sd = new Float32Array(n);
+    for (let i = 0; i < n; i++) { pos.set([arr[i * 5], arr[i * 5 + 1], arr[i * 5 + 2]], i * 3); tt[i] = arr[i * 5 + 3]; sd[i] = arr[i * 5 + 4]; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.BufferAttribute(tt, 1)); g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
+    const pts = new THREE.Points(g, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...U, uPR: { value: renderer.getPixelRatio() } },
+      vertexShader: `attribute float aT; attribute float aSeed; uniform float uTime; uniform float uPR; uniform vec3 uPlayer; varying float vA; varying float vT; varying float vS;
+        void main(){
+          vec3 p = position;
+          float sway = sin(uTime * 0.7 + aSeed * 12.0) * 0.35 + sin(uTime * 1.7 + aSeed * 30.0) * 0.08;
+          p.x += sway * aT * aT; p.z += cos(uTime * 0.6 + aSeed * 9.0) * 0.2 * aT * aT;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+          float near = exp(-distance(p, uPlayer) * 0.12);
+          vT = aT; vS = aSeed;
+          vA = (0.35 + 0.65 * aT) * (0.6 + 0.4 * sin(uTime * 1.5 + aSeed * 40.0 - aT * 6.0)) * (0.7 + 1.3 * near);
+          gl_PointSize = (1.6 + aT * 3.2) * uPR * (18.0 / max(-mv.z, 1.0));
+        }`,
+      fragmentShader: `varying float vA; varying float vT; varying float vS;
+        void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard;
+          vec3 c = mix(vec3(0.3, 1.0, 0.85), vec3(0.7, 0.55, 1.0), step(0.7, vS));
+          gl_FragColor = vec4(c * vA * pow(smoothstep(0.5, 0.0, r), 1.6) * 1.6, 1.0); }`
+    }));
+    pts.frustumCulled = false; scene.add(pts);
+  }
   const orbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), lights.length);
   const dm = new THREE.Object3D();
   lights.forEach((l, i) => { dm.position.set(...l); dm.scale.setScalar(0.8 + Math.random()); dm.updateMatrix(); orbs.setMatrixAt(i, dm.matrix); orbs.setColorAt(i, col.set(Math.random() < 0.6 ? 0x6fffe0 : 0xc8a6ff).multiplyScalar(2.2)); });
@@ -965,6 +1012,43 @@ function buildForest() {
     mesh.count = k; mesh.frustumCulled = false; scene.add(mesh); grass = mesh;
   }
 
+  /* Fleurs lumineuses, en touffes */
+  {
+    const fl = [];
+    for (let c = 0; c < 70; c++) {
+      let x, z, ok = false;
+      for (let t = 0; t < 30 && !ok; t++) { const r = 4 + Math.random() * (R - 7), a = Math.random() * Math.PI * 2; x = Math.cos(a) * r; z = Math.sin(a) * r; ok = free(x, z, 4, 1.6); }
+      if (!ok) continue;
+      const hue = [0x7affe0, 0xb59bff, 0xffc98a, 0x8fd6ff][Math.floor(Math.random() * 4)], n = 4 + Math.floor(Math.random() * 8);
+      for (let i = 0; i < n; i++) fl.push([x + (Math.random() - 0.5) * 1.4, 0.2 + Math.random() * 0.45, z + (Math.random() - 0.5) * 1.4, hue]);
+    }
+    const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.008, 0.012, 1, 4).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0x163126, roughness: 1 }), fl.length);
+    const heads = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.045, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), fl.length);
+    fl.forEach(([x, y, z, hue], i) => {
+      dm.position.set(x, 0, z); dm.rotation.set(0, 0, 0); dm.scale.set(1, y, 1); dm.updateMatrix(); stems.setMatrixAt(i, dm.matrix);
+      dm.position.set(x, y, z); dm.scale.setScalar(0.7 + Math.random() * 0.8); dm.updateMatrix(); heads.setMatrixAt(i, dm.matrix);
+      heads.setColorAt(i, col.set(hue).multiplyScalar(1.4 + Math.random()));
+    });
+    scene.add(stems, heads);
+  }
+
+  /* Spores en suspension : grosses lueurs floues qui montent lentement */
+  {
+    const D = small ? 70 : 140, pos = new Float32Array(D * 3), sd = new Float32Array(D);
+    for (let i = 0; i < D; i++) { const r = Math.sqrt(Math.random()) * (R - 4), a = Math.random() * Math.PI * 2; pos.set([Math.cos(a) * r, Math.random() * 10, Math.sin(a) * r], i * 3); sd[i] = Math.random(); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
+    const sp = new THREE.Points(g, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: TIME, uPR: { value: renderer.getPixelRatio() } },
+      vertexShader: `attribute float aSeed; uniform float uTime; uniform float uPR; varying float vA;
+        void main(){ vec3 p = position; p.y = mod(p.y + uTime * (0.15 + aSeed * 0.25), 10.0) + 0.3; p.x += sin(uTime * 0.3 + aSeed * 20.0) * 0.8;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+          vA = smoothstep(0.3, 2.0, p.y) * smoothstep(10.3, 7.0, p.y) * (0.4 + 0.6 * aSeed);
+          gl_PointSize = (6.0 + aSeed * 14.0) * uPR * (14.0 / max(-mv.z, 1.0)); }`,
+      fragmentShader: `varying float vA; void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(vec3(0.55, 0.95, 0.85) * vA * 0.22 * smoothstep(0.5, 0.05, r), 1.0); }`
+    }));
+    sp.frustumCulled = false; scene.add(sp);
+  }
+
   /* Étang étoilé */
   {
     const pond = new THREE.Mesh(new THREE.CircleGeometry(4.6, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
@@ -974,7 +1058,7 @@ function buildForest() {
         void main(){
           vec2 p = vWP.xz - vec2(-11.0, 2.0); float r = length(p);
           vec3 V = normalize(cameraPosition - vWP);
-          float fres = pow(1.0 - V.y, 3.0);
+          float fres = pow(clamp(1.0 - V.y, 0.0, 1.0), 3.0);
           float w = sin(r * 5.0 - uTime * 1.6) * 0.5 + 0.5;
           vec3 c = mix(vec3(0.01, 0.04, 0.05), vec3(0.08, 0.28, 0.3), fres);
           vec2 sp = floor((vWP.xz + vec2(fbm(vWP.xz + uTime * 0.2)) * 0.3) * 5.0);
@@ -1016,7 +1100,7 @@ function buildForest() {
       vertexShader: 'varying vec2 vUv; varying float vRim; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vRim = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
       fragmentShader: `uniform float uTime; uniform float uS; varying vec2 vUv; varying float vRim; ${NOISE}
         void main(){ float n = fbm(vec2(vUv.x * 6.0, vUv.y * 2.0 - uTime * 0.05 + uS));
-          float a = pow(vRim, 2.5) * smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.5, vUv.y) * (0.4 + n) * (0.6 + 0.4 * sin(uTime * 0.3 + uS));
+          float a = pow(clamp(vRim, 0.0, 1.0), 2.5) * smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.5, vUv.y) * (0.4 + n) * (0.6 + 0.4 * sin(uTime * 0.3 + uS));
           gl_FragColor = vec4(vec3(0.45, 0.75, 0.8) * a * 0.09, 1.0); }`
     }));
     shaft.position.set(Math.cos(a) * r, 12, Math.sin(a) * r); shaft.rotation.set(0.35, a, 0.2);
@@ -1090,9 +1174,9 @@ const core = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 48, 24), new THREE.
     void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `uniform float uTime; uniform float uSpeed; varying vec3 vN; varying vec3 vV; varying vec3 vP; ${NOISE}
     void main(){
-      float f = pow(1.0 - max(dot(normalize(vN), normalize(vV)), 0.0), 2.2);
+      float f = pow(clamp(1.0 - max(dot(normalize(vN), normalize(vV)), 0.0), 0.0, 1.0), 2.2);
       float n = fbm(vP.xy * 4.0 + vec2(uTime * 0.6, -uTime * 0.4)) * 0.6 + fbm(vP.yz * 5.0 - uTime * 0.5) * 0.4;
-      float core = pow(max(dot(normalize(vN), normalize(vV)), 0.0), 3.0);
+      float core = pow(clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0), 3.0);
       vec3 col = mix(vec3(0.15, 0.7, 0.6), vec3(0.95, 1.0, 0.92), core * (0.6 + 0.6 * n)) * (0.55 + n * 0.7 + uSpeed * 0.02);
       col += vec3(0.3, 1.0, 0.82) * f * 1.1;
       gl_FragColor = vec4(col, 1.0);
@@ -1593,7 +1677,7 @@ function exit() {
     .add(() => { panel.hidden = true; panelOpen = false; }, 0.3)
     .to(portal, { opacity: 0, duration: 0.4 }, 0.3)
     .to(finalPass.uniforms.uPortal, { value: 0, duration: 1.1, ease: 'power3.out' }, 0.35)
-    .fromTo(cam, { dist: 6, pitch: 0.3 }, { dist: savedDist, targetDist: savedDist, pitch: 0.55, duration: 1.4, ease: 'expo.out' }, 0.3)
+    .fromTo(cam, { dist: 6, pitch: 0.3 }, { dist: savedDist, targetDist: savedDist, pitch: 0.46, duration: 1.4, ease: 'expo.out' }, 0.3)
     .fromTo(camera, { fov: baseFov + 45 }, { fov: baseFov, duration: 1.4, ease: 'expo.out', onUpdate: () => camera.updateProjectionMatrix() }, 0.3)
     .to(finalPass.uniforms.uWarp, { value: 0, duration: 1.2, ease: 'expo.out' }, 0.3);
 }
@@ -1783,7 +1867,7 @@ goBtn.addEventListener('click', () => {
   gsap.timeline({ onComplete: () => { $('.intro').remove(); started = true; gsap.to(guide, { opacity: 1, duration: 0.8 }); watchPerf(); } })
     .to('.intro__mid', { y: -40, autoAlpha: 0, duration: 0.6, ease: 'power2.in' })
     .to('.intro', { autoAlpha: 0, duration: 0.8 }, '-=0.1')
-    .to(cam, { dist: 16, pitch: 0.55, yaw: 0, duration: reduce ? 0.1 : 3.4, ease: 'expo.inOut' }, 0.2)
+    .to(cam, { dist: 16, pitch: 0.46, yaw: 0, duration: reduce ? 0.1 : 3.4, ease: 'expo.inOut' }, 0.2)
     .to(REVEAL, { value: 1.2, duration: reduce ? 0.1 : 3.2, ease: 'power2.inOut' }, 0.6)
     .add(() => ripple(START.x, START.z, 1.4), 1.2)
     .from('.hud__top, .dock', { autoAlpha: 0, y: 16, duration: 1, stagger: 0.06, ease: 'power3.out', clearProps: 'opacity,visibility,transform' }, 1.8);
