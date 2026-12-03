@@ -121,6 +121,9 @@ const NOISE = `
   float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a*nz(p); p = p*2.03 + 17.0; a *= 0.5; } return v; }
 `;
 const TIME = { value: 0 };
+// Rayon de « réveil » de la forêt : la bioluminescence s'allume du centre vers les bords à l'arrivée
+const WAKE = { value: 500 };
+const wakeMats = [];
 // Runes gravées : glyphes procéduraux projetés selon l'orientation de la surface
 const RUNES = `
   float glyph(vec2 p){
@@ -354,18 +357,19 @@ let topMat, underMat;
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ color: 0x14221d, roughness: 0.95, metalness: 0, vertexColors: true });
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer, uRip: { value: RIPPLES } });
+    Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer, uRip: { value: RIPPLES }, uWake: WAKE });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime; uniform vec3 uPlayer; uniform vec4 uRip[6];\n' + NOISE)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime; uniform vec3 uPlayer; uniform vec4 uRip[6]; uniform float uWake;\n' + NOISE)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float d = distance(vWP.xz, uPlayer.xz);
         float mpatch = smoothstep(0.58, 0.78, fbm(vWP.xz * 0.12 + 3.0));
         vec2 sc = vWP.xz * 2.2; vec2 sid = floor(sc); vec2 so = vec2(hsh(sid + 1.3), hsh(sid + 7.7)) * 0.6 + 0.2;
         float speck = step(0.9, hsh(sid)) * smoothstep(0.09, 0.02, length(fract(sc) - so)) * smoothstep(0.45, 0.7, fbm(vWP.xz * 0.2));
-        float dots = mpatch * (0.05 + 0.5 * exp(-d * 0.18)) + speck * (0.15 + 0.6 * exp(-d * 0.25)) * (0.6 + 0.4 * sin(uTime * 2.0 + vWP.x * 3.0));
+        float wk = smoothstep(uWake, uWake - 8.0, length(vWP.xz));
+        float dots = wk * mpatch * (0.05 + 0.5 * exp(-d * 0.18)) + wk * smoothstep(1.0, 0.0, abs(wk - 0.5) * 2.0) * 0.4 + wk * speck * (0.15 + 0.6 * exp(-d * 0.25)) * (0.6 + 0.4 * sin(uTime * 2.0 + vWP.x * 3.0));
         float waves = 0.0;
         for (int i = 0; i < 6; i++) {
           vec4 r = uRip[i]; float age = uTime - r.z;
@@ -381,6 +385,23 @@ let topMat, underMat;
   island.add(top);
   topMat = mat;
 }
+/* ---------- Voile de nuages traversé pendant l'introduction ---------- */
+const CLOUDS = { value: 1 };
+const cloudLayers = [];
+[[46, 0.0], [32, 5.0]].forEach(([y, off]) => {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(260, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: { uTime: TIME, uA: CLOUDS, uOff: { value: off } },
+    vertexShader: 'varying vec3 vWP; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float uTime; uniform float uA; uniform float uOff; varying vec3 vWP; ${NOISE}
+      void main(){ vec2 p = vWP.xz * 0.018 + uOff; float f = fbm(p + fbm(p * 1.5 + uTime * 0.02) + uTime * 0.01);
+        float d = smoothstep(0.38, 0.8, f); float edge = smoothstep(260.0, 120.0, length(vWP.xz));
+        vec3 c = mix(vec3(0.05, 0.12, 0.13), vec3(0.45, 0.62, 0.65), d * d);
+        gl_FragColor = vec4(c, d * edge * uA * 0.95); }`
+  }));
+  m.position.y = y; m.renderOrder = 5; scene.add(m);
+  cloudLayers.push(m);
+});
+
 /* ---------- Mer de nuages ---------- */
 {
   const sea = new THREE.Mesh(new THREE.CircleGeometry(420, 96).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
@@ -646,9 +667,9 @@ const fairyRing = (pl, r, gap = 0.55) => {
 // Voile du portail : l'image flotte dans l'arche, ses bords se dissolvent en brume lumineuse
 const veilMat = (tex, w, H, h, color) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide,
-  uniforms: { ...U, uTex: { value: tex }, uImg: { value: new THREE.Vector2(1, 1) }, uSize: { value: new THREE.Vector2(w, H) }, uH: { value: h }, uNear: { value: 0 }, uColor: { value: new THREE.Color(color) } },
+  uniforms: { ...U, uSuck: { value: 0 }, uTex: { value: tex }, uImg: { value: new THREE.Vector2(1, 1) }, uSize: { value: new THREE.Vector2(w, H) }, uH: { value: h }, uNear: { value: 0 }, uColor: { value: new THREE.Color(color) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D uTex; uniform vec2 uImg; uniform vec2 uSize; uniform float uH; uniform float uNear; uniform float uTime; uniform vec3 uColor; varying vec2 vUv; ${COVER} ${NOISE}
+  fragmentShader: `uniform sampler2D uTex; uniform vec2 uImg; uniform vec2 uSize; uniform float uH; uniform float uNear; uniform float uTime; uniform vec3 uColor; uniform float uSuck; varying vec2 vUv; ${COVER} ${NOISE}
     void main(){
       vec2 P = (vUv - vec2(0.5, 0.0)) * uSize; float hw = uSize.x * 0.5;
       float sd = P.y < uH ? max(abs(P.x) - hw, -P.y) : length(P - vec2(0.0, uH)) - hw;
@@ -656,6 +677,10 @@ const veilMat = (tex, w, H, h, color) => new THREE.ShaderMaterial({
       float edge = sd + (n - 0.5) * 0.7;
       float alpha = smoothstep(0.05, -0.55, edge);
       vec2 uv = vUv;
+      vec2 sc = vec2(0.5, 0.42), sdv = uv - sc; float sr = length(sdv);
+      float tw = uSuck * 6.0 * smoothstep(0.8, 0.0, sr);
+      sdv = mat2(cos(tw), -sin(tw), sin(tw), cos(tw)) * sdv * (1.0 + uSuck * 1.6);
+      uv = sc + sdv;
       uv += vec2(sin(vUv.y * 14.0 + uTime * 1.3), cos(vUv.x * 11.0 + uTime)) * 0.004 * (1.0 - uNear * 0.6);
       float line = uNear * 1.25 - 0.1;
       float wave = smoothstep(0.12, 0.0, abs(vUv.y - line)) * (1.0 - smoothstep(0.85, 1.0, uNear));
@@ -667,7 +692,8 @@ const veilMat = (tex, w, H, h, color) => new THREE.ShaderMaterial({
       col = mix(col, vec3(0.08, 0.22, 0.22), (1.0 - uNear) * 0.35 * n);
       col += uColor * wave * 0.9;
       col += uColor * smoothstep(-0.7, -0.02, edge) * (0.35 + 1.1 * uNear) * (0.6 + 0.4 * n);
-      gl_FragColor = vec4(col, alpha * (0.8 + 0.2 * uNear));
+      col += uColor * uSuck * (1.5 + 3.0 * smoothstep(0.5, 0.0, sr));
+      gl_FragColor = vec4(col, max(alpha * (0.8 + 0.2 * uNear), uSuck * smoothstep(0.1, -0.6, edge)));
     }`
 });
 
@@ -903,8 +929,8 @@ function buildForest() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.BufferAttribute(tt, 1)); g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
     const pts = new THREE.Points(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...U, uPR: { value: renderer.getPixelRatio() } },
-      vertexShader: `attribute float aT; attribute float aSeed; uniform float uTime; uniform float uPR; uniform vec3 uPlayer; varying float vA; varying float vT; varying float vS;
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...U, uPR: { value: renderer.getPixelRatio() }, uWake: WAKE },
+      vertexShader: `attribute float aT; attribute float aSeed; uniform float uTime; uniform float uPR; uniform vec3 uPlayer; uniform float uWake; varying float vA; varying float vT; varying float vS;
         void main(){
           vec3 p = position;
           float sway = sin(uTime * 0.7 + aSeed * 12.0) * 0.35 + sin(uTime * 1.7 + aSeed * 30.0) * 0.08;
@@ -912,7 +938,7 @@ function buildForest() {
           vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
           float near = exp(-distance(p, uPlayer) * 0.12);
           vT = aT; vS = aSeed;
-          vA = (0.35 + 0.65 * aT) * (0.6 + 0.4 * sin(uTime * 1.5 + aSeed * 40.0 - aT * 6.0)) * (0.7 + 1.3 * near);
+          vA = (0.35 + 0.65 * aT) * (0.6 + 0.4 * sin(uTime * 1.5 + aSeed * 40.0 - aT * 6.0)) * (0.7 + 1.3 * near) * smoothstep(uWake, uWake - 8.0, length(p.xz));
           gl_PointSize = (1.6 + aT * 3.2) * uPR * (18.0 / max(-mv.z, 1.0));
         }`,
       fragmentShader: `varying float vA; varying float vT; varying float vS;
@@ -925,7 +951,7 @@ function buildForest() {
   const orbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), lights.length);
   const dm = new THREE.Object3D();
   lights.forEach((l, i) => { dm.position.set(...l); dm.scale.setScalar(0.8 + Math.random()); dm.updateMatrix(); orbs.setMatrixAt(i, dm.matrix); orbs.setColorAt(i, col.set(Math.random() < 0.6 ? 0x6fffe0 : 0xc8a6ff).multiplyScalar(2.2)); });
-  scene.add(orbs);
+  scene.add(orbs); wakeMats.push(orbs.material);
   animated.push((t) => { orbs.position.y = Math.sin(t * 0.8) * 0.06; });
 
   /* Champignons bioluminescents, en petites colonies */
@@ -943,22 +969,23 @@ function buildForest() {
     }
     spots.push(...FAIRY);
     const mesh = new THREE.InstancedMesh(mg, new THREE.ShaderMaterial({
-      uniforms: { ...U, ...THREE.UniformsLib.fog }, fog: true,
-      vertexShader: `uniform float uTime; uniform vec3 uPlayer; varying float vCap; varying vec3 vCol; varying float vNear;
+      uniforms: { ...U, ...THREE.UniformsLib.fog, uWake: WAKE }, fog: true,
+      vertexShader: `uniform float uTime; uniform vec3 uPlayer; uniform float uWake; varying float vCap; varying vec3 vCol; varying float vNear; varying float vWake;
         #include <fog_pars_vertex>
         void main(){
           vCap = smoothstep(0.24, 0.27, position.y); vCol = instanceColor;
           vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
           vNear = exp(-distance(w.xyz, uPlayer) * 0.3);
+          vWake = smoothstep(uWake, uWake - 8.0, length(w.xz));
           vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
         }`,
-      fragmentShader: `uniform float uTime; varying float vCap; varying vec3 vCol; varying float vNear;
+      fragmentShader: `uniform float uTime; varying float vCap; varying vec3 vCol; varying float vNear; varying float vWake;
         #include <fog_pars_fragment>
         void main(){
           float pulse = 0.7 + 0.3 * sin(uTime * 1.5 + vCol.r * 20.0);
           vec3 stemC = vec3(0.12, 0.16, 0.15) + vCol * 0.15;
-          vec3 c = mix(stemC, vCol * (0.8 + 2.2 * vNear) * pulse, vCap);
+          vec3 c = mix(stemC, vCol * (0.8 + 2.2 * vNear) * pulse * (0.06 + 0.94 * vWake) + vCol * vWake * smoothstep(1.0, 0.0, abs(vWake - 0.5) * 2.0) * 2.0, vCap);
           gl_FragColor = vec4(c, 1.0);
           #include <fog_fragment>
         }`
@@ -974,8 +1001,8 @@ function buildForest() {
     const bp = blade.attributes.position;
     for (let i = 0; i < bp.count; i++) bp.setX(i, bp.getX(i) * (1 - bp.getY(i) / 0.47));
     const mesh = new THREE.InstancedMesh(blade, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, fog: true, uniforms: { ...U, ...THREE.UniformsLib.fog },
-      vertexShader: `uniform float uTime; uniform vec3 uPlayer; varying float vY; varying float vNear; varying float vSeed;
+      side: THREE.DoubleSide, fog: true, uniforms: { ...U, ...THREE.UniformsLib.fog, uWake: WAKE },
+      vertexShader: `uniform float uTime; uniform vec3 uPlayer; uniform float uWake; varying float vY; varying float vNear; varying float vSeed; varying float vWake;
         #include <fog_pars_vertex>
         void main(){
           vY = uv.y;
@@ -984,15 +1011,16 @@ function buildForest() {
           float d = distance(w.xz, uPlayer.xz);
           w.xz += normalize(w.xz - uPlayer.xz + 1e-4) * smoothstep(1.5, 0.0, d) * 0.35 * vY;
           vNear = exp(-d * 0.3);
+          vWake = smoothstep(uWake, uWake - 8.0, length(w.xz));
           vSeed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
           vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
         }`,
-      fragmentShader: `uniform float uTime; varying float vY; varying float vNear; varying float vSeed;
+      fragmentShader: `uniform float uTime; varying float vY; varying float vNear; varying float vSeed; varying float vWake;
         #include <fog_pars_fragment>
         void main(){
           vec3 c = mix(vec3(0.01, 0.025, 0.02), vec3(0.03, 0.08, 0.06), vY);
-          float tip = smoothstep(0.75, 1.0, vY) * step(0.7, vSeed);
+          float tip = smoothstep(0.75, 1.0, vY) * step(0.7, vSeed) * vWake;
           c += vec3(0.3, 1.0, 0.8) * tip * (0.15 + 1.6 * vNear) * (0.7 + 0.3 * sin(uTime * 2.0 + vSeed * 30.0));
           c += vec3(0.2, 0.5, 0.45) * vNear * vY * 0.3;
           gl_FragColor = vec4(c, 1.0);
@@ -1030,7 +1058,7 @@ function buildForest() {
       dm.position.set(x, y, z); dm.scale.setScalar(0.7 + Math.random() * 0.8); dm.updateMatrix(); heads.setMatrixAt(i, dm.matrix);
       heads.setColorAt(i, col.set(hue).multiplyScalar(1.4 + Math.random()));
     });
-    scene.add(stems, heads);
+    scene.add(stems, heads); wakeMats.push(heads.material);
   }
 
   /* Spores en suspension : grosses lueurs floues qui montent lentement */
@@ -1657,6 +1685,7 @@ function enter(place) {
       gsap.fromTo(content, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out' });
       gsap.to(portal, { opacity: 0, duration: 0.7, ease: 'power2.out' });
       finalPass.uniforms.uPortal.value = 0;
+      if (place.arch) place.uni[0].uSuck.value = 0;
       $('.panel__back').focus({ preventScroll: true });
       busy = false;
     }
@@ -1665,7 +1694,8 @@ function enter(place) {
     .to(cam, { dist: 6, targetDist: 6, pitch: 0.3, duration: 1.1, ease: 'power3.in' }, 0)
     .to(camera, { fov: baseFov + 45, duration: 1.1, ease: 'power3.in', onUpdate: () => camera.updateProjectionMatrix() }, 0)
     .to(finalPass.uniforms.uWarp, { value: 1, duration: 1.1, ease: 'power3.in' }, 0)
-    .to(finalPass.uniforms.uPortal, { value: 1, duration: 1.0, ease: 'power2.in' }, 0.25)
+    .to(place.arch ? place.uni[0].uSuck : {}, { value: 1, duration: 1.1, ease: 'power2.in' }, 0)
+    .to(finalPass.uniforms.uPortal, { value: 1, duration: 1.0, ease: 'power2.in' }, place.arch ? 0.45 : 0.25)
     .to(portal, { opacity: 1, duration: 0.35, ease: 'power1.in' }, 1.0);
 }
 function exit() {
@@ -1700,6 +1730,8 @@ const loop = () => {
   const dt = Math.min(clock.getDelta(), 0.1);
   const t = clock.elapsedTime;
   U.uTime.value = t; TIME.value = t;
+  cloudLayers.forEach((m) => (m.visible = CLOUDS.value > 0.01));
+  const wk = Math.min(1, WAKE.value / 46); wakeMats.forEach((m) => m.color.setScalar(wk));
 
   // pilotage de la boule
   if (started && !busy) {
@@ -1867,13 +1899,25 @@ const ready = () => {
 manager.onLoad = () => setTimeout(ready, 200);
 setTimeout(() => { if (goBtn.disabled) ready(); }, 25000);
 
+const lightTitle = (() => {
+  const el = $('.light-title');
+  el.innerHTML = '';
+  [...STUDIO].forEach((ch, i) => { const sp = document.createElement('span'); sp.textContent = ch === ' ' ? '\u00a0' : ch; sp.style.setProperty('--i', i); el.appendChild(sp); });
+  return el;
+})();
 goBtn.addEventListener('click', () => {
   sound.set(true); sound.whoosh(false);
+  WAKE.value = 0; CLOUDS.value = 1;
+  cam.dist = 150; cam.pitch = 1.32; placeCamera(true);
+  if (!reduce) setTimeout(() => { lightTitle.classList.add('is-on'); sound.blip(587, 0.04, 2); setTimeout(() => sound.blip(880, 0.03, 2.4), 300); }, 900);
+  setTimeout(() => lightTitle.classList.add('is-off'), 4200);
   gsap.timeline({ onComplete: () => { $('.intro').remove(); started = true; gsap.to(guide, { opacity: 1, duration: 0.8 }); watchPerf(); } })
     .to('.intro__mid', { y: -40, autoAlpha: 0, duration: 0.6, ease: 'power2.in' })
     .to('.intro', { autoAlpha: 0, duration: 0.8 }, '-=0.1')
-    .to(cam, { dist: 16, pitch: 0.46, yaw: 0, duration: reduce ? 0.1 : 3.4, ease: 'expo.inOut' }, 0.2)
-    .to(REVEAL, { value: 1.2, duration: reduce ? 0.1 : 3.2, ease: 'power2.inOut' }, 0.6)
-    .add(() => ripple(START.x, START.z, 1.4), 1.2)
-    .from('.hud__top, .dock', { autoAlpha: 0, y: 16, duration: 1, stagger: 0.06, ease: 'power3.out', clearProps: 'opacity,visibility,transform' }, 1.8);
+    .to(cam, { dist: 16, pitch: 0.46, yaw: 0, duration: reduce ? 0.1 : 5.2, ease: 'power3.inOut' }, 0.2)
+    .to(CLOUDS, { value: 0, duration: reduce ? 0.1 : 2.2, ease: 'power1.in' }, 1.6)
+    .to(REVEAL, { value: 1.2, duration: reduce ? 0.1 : 3.2, ease: 'power2.inOut' }, 2.2)
+    .to(WAKE, { value: 80, duration: reduce ? 0.1 : 5, ease: 'power2.inOut' }, 2.6)
+    .add(() => ripple(START.x, START.z, 1.4), 3.4)
+    .from('.hud__top, .dock', { autoAlpha: 0, y: 16, duration: 1, stagger: 0.06, ease: 'power3.out', clearProps: 'opacity,visibility,transform' }, 4.4);
 });
