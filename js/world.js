@@ -17,6 +17,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ➜ À personnaliser
+const EN_LANG = !!(window.I18N && window.I18N.lang === 'en');
 const CFG = window.STUDIO_CONFIG || { name: 'Studio Nuit', email: 'contact@votre-domaine.fr', prices: { lancement: 1490, signature: 3900 }, testimonials: [], rewardCode: 'FORET10', rewardText: '' };
 const STUDIO = CFG.name;
 const EMAIL = CFG.email;
@@ -1977,7 +1978,10 @@ const initQuote = () => {
     $('.js-qpages', f).textContent = pages;
     $('.js-qprice', f).textContent = `${lo.toLocaleString('fr-FR')} – ${hi.toLocaleString('fr-FR')} €`;
     $('.js-qweeks', f).textContent = `Environ ${$('input[name=delay]:checked', f).value === '1.2' ? Math.max(1, Math.round(weeks * 0.7)) : weeks} semaines de réalisation`;
-    pendingQuote = `Bonjour, j'ai composé mon projet sur l'autel du devis :\n- ${ty.nextElementSibling.textContent}, ${pages} page(s)\n- Options : ${$$('input[name=opt]:checked', f).map((o) => o.nextElementSibling.textContent.split(' · ')[0]).join(', ') || 'aucune'}\n- Estimation : ${lo.toLocaleString('fr-FR')} – ${hi.toLocaleString('fr-FR')} €\n\nMon projet : `;
+    const optsTxt = $$('input[name=opt]:checked', f).map((o) => o.nextElementSibling.textContent.split(' · ')[0]).join(', ');
+    pendingQuote = EN_LANG
+      ? `Hello, I built my project on the quote altar:\n- ${ty.nextElementSibling.textContent}, ${pages} page(s)\n- Options: ${optsTxt || 'none'}\n- Estimate: €${lo.toLocaleString('en-GB')} – €${hi.toLocaleString('en-GB')}\n\nMy project: `
+      : `Bonjour, j'ai composé mon projet sur l'autel du devis :\n- ${ty.nextElementSibling.textContent}, ${pages} page(s)\n- Options : ${optsTxt || 'aucune'}\n- Estimation : ${lo.toLocaleString('fr-FR')} – ${hi.toLocaleString('fr-FR')} €\n\nMon projet : `;
   };
   f.addEventListener('input', calc); calc();
   $('.js-qsend', f).addEventListener('click', () => { const pl = byId('contact'); gsap.to(content, { opacity: 0, duration: 0.3, onComplete: () => { renderPage(pl); currentPlace = pl; teleportBall(pl.stand); gsap.fromTo(content, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6 }); } }); });
@@ -2132,7 +2136,7 @@ if (CFG.bookingUrl) $('.js-booking').href = CFG.bookingUrl;
 // Récompense des cristaux
 $('.js-reward-close').addEventListener('click', () => ($('.reward').hidden = true));
 $('.js-reward-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(CFG.rewardCode); toast('Code copié'); } catch { toast(CFG.rewardCode); } });
-$('.js-reward-go').addEventListener('click', () => { $('.reward').hidden = true; pendingQuote = `Bonjour, j'ai trouvé les 5 cristaux (code ${CFG.rewardCode}). Mon projet : `; enter(byId('contact')); });
+$('.js-reward-go').addEventListener('click', () => { $('.reward').hidden = true; pendingQuote = EN_LANG ? `Hello, I found all 5 crystals (code ${CFG.rewardCode}). My project: ` : `Bonjour, j'ai trouvé les 5 cristaux (code ${CFG.rewardCode}). Mon projet : `; enter(byId('contact')); });
 
 /* ---------------------------------------------------------- */
 /*  Boucle                                                     */
@@ -2261,7 +2265,7 @@ const loop = () => {
   });
   off.sort((a, b) => a.d - b.d);
   off.forEach((o, i) => {
-    if (i >= (W < 860 ? 2 : 3)) { o.p.wp.style.opacity = 0; return; }
+    if (i >= (W < 860 ? 1 : 3)) { o.p.wp.style.opacity = 0; return; }
     const px = THREE.MathUtils.clamp(W / 2 + o.x * W / 2, 90, W - 130), py = THREE.MathUtils.clamp(H / 2 - o.y * H / 2, 90, H - 190);
     o.p.wp.style.opacity = 1; o.p.wp.style.transform = `translate(${px}px, ${py}px)`;
     o.p.wpArrow.style.transform = `rotate(${Math.atan2(-o.y, o.x)}rad)`;

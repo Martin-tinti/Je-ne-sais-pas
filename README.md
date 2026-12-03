@@ -31,6 +31,12 @@ Puis ouvrir http://localhost:8000
   traînée lumineuse derrière le feu follet.
 - **Vendre** : l'**Autel du devis** (estimation en direct, envoyée pré-remplie dans le formulaire de contact),
   l'**Arbre à souhaits** (avis clients), bouton **Prendre rendez-vous**.
+- **Épuré** : sol lisse, cercles de lumière fins autour des lieux, décor allégé, étiquettes visibles seulement de près.
+- **Musique originale** composée et jouée en direct par le code (accords, nappe, cloches, réverbération) : aucun droit à payer.
+- **Chargement** : une graine qui germe au rythme du chargement, puis fleurit.
+- **Français / anglais** : bouton FR/EN, détection de la langue du navigateur, `?lang=en` dans l'adresse.
+- **Accessibilité** : navigation complète au clavier, focus gardé dans les pages ouvertes, lien d'évitement vers la version sans 3D,
+  curseur sur mesure uniquement à la souris, animations réduites si le système le demande.
 
 ## À personnaliser : un seul fichier, `js/config.js`
 
@@ -46,6 +52,8 @@ Tout ce qui change d'un client à l'autre est réglé là, et s'applique partout
 | `bookingUrl` | Lien de prise de rendez-vous (Calendly, Cal.com…) ; vide = renvoie au formulaire |
 | `rewardCode`, `rewardText` | Code offert à qui trouve les 5 cristaux |
 | `testimonials` | Avis clients ; retirez `example: true` sur les vrais avis |
+| `legal` | Vos informations pour les mentions légales (nom, statut, SIRET, adresse) |
+| `analytics` | Statistiques sans cookie : domaine Plausible ou identifiant Umami (vide = aucune mesure) |
 
 ### Recevoir les messages du formulaire
 
@@ -60,6 +68,14 @@ Sans clé, le formulaire ouvre le logiciel mail du visiteur avec le message prê
   (balises `canonical`, `og:url`, `og:image`).
 - Remplacer les 6 projets concepts par vos vrais projets quand vous en aurez (`PROJECTS` dans `js/world.js`).
 - Textes des pages : objet `pages` dans `js/world.js` et `site.html`.
+- Remplir `legal` dans `js/config.js` : la page `mentions-legales.html` signale en orange ce qui reste à compléter.
+- Traductions anglaises : `js/i18n.js`. Si vous modifiez un texte français, mettez à jour sa traduction
+  (sinon il reste simplement en français dans la version anglaise).
+
+## Poids et vitesse
+
+Environ 2 Mo d'images, polices et éclairage au total (contre ~10 Mo auparavant) : photos en WebP, éclairage HDR réduit,
+galets générés par le code au lieu d'un modèle 3D, polices hébergées sur le site (aucune requête vers Google, conforme RGPD).
 
 ## Mettre en ligne gratuitement (GitHub Pages)
 
@@ -79,7 +95,8 @@ Sans clé, le formulaire ouvre le logiciel mail du visiteur avec le message prê
 - `index.html`, `css/world.css`, `js/world.js` — l'île 3D
 - `assets/og.jpg` — image de partage (réseaux sociaux)
 - `404.html`, `robots.txt`, `sitemap.xml` — pages et fichiers pour Google
-- `assets/3d/`, `assets/hdr/` — modèles et éclairage 3D
+- `assets/hdr/` — éclairage 3D ; `assets/fonts/` — polices libres (OFL)
+- `js/i18n.js` — version anglaise ; `mentions-legales.html` — mentions légales et confidentialité
 - `site.html` — la version classique
 - `css/style.css` — styles
 - `js/main.js` — animations, vitrine, son, formulaire
@@ -94,23 +111,25 @@ commercial, selon la [licence Unsplash](https://unsplash.com/license) :
 
 | Fichier | Source |
 | --- | --- |
-| noctis.jpg | https://images.unsplash.com/photo-1588405748880-12d1d2a59f75 |
-| volta.jpg | https://images.unsplash.com/photo-1593941707882-a5bba14938c7 |
-| brume.jpg | https://images.unsplash.com/photo-1610701596007-11502861dcfa |
-| brume-vase.jpg | https://images.unsplash.com/photo-1612196808214-b8e1d6145a8c |
-| orbe.jpg | https://images.unsplash.com/photo-1579621970563-ebec7560ff3e |
-| lumen.jpg | https://images.unsplash.com/photo-1566073771259-6a8506099945 |
-| ardoise.jpg | https://images.unsplash.com/photo-1517248135467-4c7edcad34c4 |
-| forme.jpg | https://images.unsplash.com/photo-1600585154340-be6161a56a0c |
-| brume-plats.jpg | https://images.unsplash.com/photo-1578749556568-bc2c40e68b61 |
-| brume-vases.jpg | https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261 |
-| orbe-carte.jpg | https://images.unsplash.com/photo-1563013544-824ae1b704d3 |
-| orbe-ecran.jpg | https://images.unsplash.com/photo-1551288049-bebda4e38f71 |
-| ardoise-cafe.jpg | https://images.unsplash.com/photo-1495474472287-4d71bcdd2085 |
+| noctis.webp | https://images.unsplash.com/photo-1588405748880-12d1d2a59f75 |
+| volta.webp | https://images.unsplash.com/photo-1593941707882-a5bba14938c7 |
+| brume.webp | https://images.unsplash.com/photo-1610701596007-11502861dcfa |
+| brume-vase.webp | https://images.unsplash.com/photo-1612196808214-b8e1d6145a8c |
+| orbe.webp | https://images.unsplash.com/photo-1579621970563-ebec7560ff3e |
+| lumen.webp | https://images.unsplash.com/photo-1566073771259-6a8506099945 |
+| ardoise.webp | https://images.unsplash.com/photo-1517248135467-4c7edcad34c4 |
+| forme.webp | https://images.unsplash.com/photo-1600585154340-be6161a56a0c |
+| brume-plats.webp | https://images.unsplash.com/photo-1578749556568-bc2c40e68b61 |
+| brume-vases.webp | https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261 |
+| orbe-carte.webp | https://images.unsplash.com/photo-1563013544-824ae1b704d3 |
+| orbe-ecran.webp | https://images.unsplash.com/photo-1551288049-bebda4e38f71 |
+| ardoise-cafe.webp | https://images.unsplash.com/photo-1495474472287-4d71bcdd2085 |
 
 ## Crédits 3D
 
 Modèles 3D et éclairage HDRI : [Poly Haven](https://polyhaven.com), licence
-[CC0](https://polyhaven.com/license) (domaine public, usage commercial libre). Les rochers sont affichés dans une matière de pierre à runes.
+[CC0](https://polyhaven.com/license) (domaine public, usage commercial libre).
 
-Modèle : namaqualand_boulder_02. HDRI : kloppenheim_07_puresky. Arbres, champignons et effets : générés par le code.
+HDRI : kloppenheim_07_puresky. Arbres, galets, champignons, effets et musique : générés par le code.
+
+Polices : Geist, Geist Mono, Instrument Serif et celles des sites concepts, licence SIL Open Font License.

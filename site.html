@@ -10,6 +10,9 @@
   <meta property="og:description" content="Direction artistique, développement et animations pour les marques qui veulent se démarquer." />
   <meta property="og:image" content="assets/og.jpg" />
   <link rel="canonical" href="https://votre-domaine.fr/site.html" />
+  <link rel="alternate" hreflang="fr" href="https://votre-domaine.fr/site.html?lang=fr" />
+  <link rel="alternate" hreflang="en" href="https://votre-domaine.fr/site.html?lang=en" />
+  <link rel="alternate" hreflang="x-default" href="https://votre-domaine.fr/site.html" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="fr_FR" />
@@ -53,6 +56,7 @@
       <a href="#faq" data-scramble>FAQ</a>
     </nav>
     <div class="hdr__actions">
+      <a class="pill js-lang" href="?lang=en" hreflang="en">EN</a>
       <button class="pill hdr__sound" type="button" aria-pressed="false" aria-label="Activer le son d'ambiance">
         <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="hdr__sound-txt">Son</span>
       </button>
@@ -376,6 +380,7 @@
     <div class="footer__bottom mono"><span>© <span class="js-year"></span> Studio Nuit</span><a href="mentions-legales.html">Mentions légales</a><a href="#top">Haut de page ↑</a></div>
   </footer>
 
+  <script src="js/i18n.js"></script>
   <script src="js/vendor/gsap.min.js"></script>
   <script src="js/vendor/ScrollTrigger.min.js"></script>
   <script src="js/vendor/lenis.min.js"></script>
