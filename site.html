@@ -15,9 +15,8 @@
   <meta property="og:locale" content="fr_FR" />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfessionalService","name":"Studio Nuit","description":"Studio de création de sites web sur mesure : direction artistique, développement, 3D et animations.","areaServed":"FR","email":"contact@votre-domaine.fr","url":"https://votre-domaine.fr/","priceRange":"1490 € – sur devis","makesOffer":[{"@type":"Offer","name":"Lancement","price":"1490","priceCurrency":"EUR"},{"@type":"Offer","name":"Signature","price":"3900","priceCurrency":"EUR"}]}</script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2305050a'/%3E%3Cpath d='M18 20h28v7H35.5v19h-7V27H18z' fill='%23efe9dc'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="preload" href="assets/fonts/geist-normal-300-700.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/fonts.css" />
   <link rel="stylesheet" href="css/style.css" />
   <script src="js/config.js"></script>
   <script type="importmap">{ "imports": { "three": "./js/vendor/three.module.min.js" } }</script>
@@ -29,8 +28,8 @@
     <div class="loader__top mono"><span>Studio Nuit</span><span>Chargement des projets</span></div>
     <div class="loader__mid">
       <div class="loader__flash">
-        <img src="assets/img/noctis.jpg" alt="" /><img src="assets/img/volta.jpg" alt="" /><img src="assets/img/brume.jpg" alt="" />
-        <img src="assets/img/orbe.jpg" alt="" /><img src="assets/img/lumen.jpg" alt="" /><img src="assets/img/ardoise.jpg" alt="" />
+        <img src="assets/img/noctis.webp" alt="" /><img src="assets/img/volta.webp" alt="" /><img src="assets/img/brume.webp" alt="" />
+        <img src="assets/img/orbe.webp" alt="" /><img src="assets/img/lumen.webp" alt="" /><img src="assets/img/ardoise.webp" alt="" />
       </div>
     </div>
     <div class="loader__bottom"><span class="loader__pct"><span class="js-pct">0</span>%</span></div>
@@ -99,10 +98,10 @@
       </div>
 
       <div class="reel" data-gl="reel" data-hover="Voir"
-           data-images="assets/img/noctis.jpg,assets/img/volta.jpg,assets/img/brume.jpg,assets/img/orbe.jpg,assets/img/lumen.jpg,assets/img/ardoise.jpg"
+           data-images="assets/img/noctis.webp,assets/img/volta.webp,assets/img/brume.webp,assets/img/orbe.webp,assets/img/lumen.webp,assets/img/ardoise.webp"
            data-names="Noctis|Volta|Atelier Brume|Orbe|Maison Lumen|Ardoise"
            data-cats="Maison de parfum|Mobilité électrique|Céramiste|Fintech|Hôtel & spa|Restaurant">
-        <img class="reel__fallback" src="assets/img/noctis.jpg" alt="Aperçu des projets du studio" />
+        <img class="reel__fallback" src="assets/img/noctis.webp" alt="Aperçu des projets du studio" />
         <div class="reel__ui">
           <div class="reel__top mono"><span>Sélection — concepts 2026</span><span><span class="js-reel-i">01</span> / 06</span></div>
           <div class="reel__bottom">
@@ -147,7 +146,7 @@
       <div class="cases">
         <a href="projets/noctis.html?from=site" class="case" data-hover="Voir" data-speed="0">
           <div class="case__media" data-gl="image">
-            <img src="assets/img/noctis.jpg" alt="Flacon de parfum ambré dans un rayon de lumière" loading="lazy" />
+            <img src="assets/img/noctis.webp" alt="Flacon de parfum ambré dans un rayon de lumière" loading="lazy" />
             <div class="case__site case__site--noctis"><b>Noctis</b><span>Collections</span><span>Maison</span><span>Boutique</span></div>
             <span class="case__go mono">Voir le site ↗</span>
           </div>
@@ -155,7 +154,7 @@
         </a>
         <a href="projets/volta.html?from=site" class="case" data-hover="Voir" data-speed="-0.12">
           <div class="case__media" data-gl="image">
-            <img src="assets/img/volta.jpg" alt="Voiture électrique en charge" loading="lazy" />
+            <img src="assets/img/volta.webp" alt="Voiture électrique en charge" loading="lazy" />
             <div class="case__site case__site--volta"><b>VOLTA</b><span>Modèles</span><span>Recharge</span><span>Essai</span></div>
             <span class="case__go mono">Voir le site ↗</span>
           </div>
@@ -163,7 +162,7 @@
         </a>
         <a href="projets/brume.html?from=site" class="case" data-hover="Voir" data-speed="0.08">
           <div class="case__media" data-gl="image">
-            <img src="assets/img/brume.jpg" alt="Tasses en céramique artisanale" loading="lazy" />
+            <img src="assets/img/brume.webp" alt="Tasses en céramique artisanale" loading="lazy" />
             <div class="case__site case__site--brume"><b>Atelier Brume</b><span>Boutique</span><span>Atelier</span><span>Panier (2)</span></div>
             <span class="case__go mono">Voir le site ↗</span>
           </div>
@@ -171,7 +170,7 @@
         </a>
         <a href="projets/lumen.html?from=site" class="case" data-hover="Voir" data-speed="-0.06">
           <div class="case__media" data-gl="image">
-            <img src="assets/img/lumen.jpg" alt="Piscine et terrasse d'un hôtel au coucher du soleil" loading="lazy" />
+            <img src="assets/img/lumen.webp" alt="Piscine et terrasse d'un hôtel au coucher du soleil" loading="lazy" />
             <div class="case__site case__site--lumen"><b>Maison Lumen</b><span>Chambres</span><span>Spa</span><span>Réserver</span></div>
             <span class="case__go mono">Voir le site ↗</span>
           </div>
@@ -179,7 +178,7 @@
         </a>
         <a href="projets/orbe.html?from=site" class="case" data-hover="Voir" data-speed="0">
           <div class="case__media" data-gl="image">
-            <img src="assets/img/orbe.jpg" alt="Jeune pousse sur un tas de pièces de monnaie" loading="lazy" />
+            <img src="assets/img/orbe.webp" alt="Jeune pousse sur un tas de pièces de monnaie" loading="lazy" />
             <div class="case__site case__site--orbe"><b>◐ orbe</b><span>Produit</span><span>Tarifs</span><span>Connexion</span></div>
             <span class="case__go mono">Voir le site ↗</span>
           </div>
@@ -187,7 +186,7 @@
         </a>
         <a href="projets/ardoise.html?from=site" class="case" data-hover="Voir" data-speed="-0.12">
           <div class="case__media" data-gl="image">
-            <img src="assets/img/ardoise.jpg" alt="Salle de restaurant chaleureuse" loading="lazy" />
+            <img src="assets/img/ardoise.webp" alt="Salle de restaurant chaleureuse" loading="lazy" />
             <div class="case__site case__site--ardoise"><b>Ardoise</b><span>Carte</span><span>Événements</span><span>Réserver</span></div>
             <span class="case__go mono">Voir le site ↗</span>
           </div>
@@ -210,7 +209,7 @@
             <p>Un message clair, une mise en scène soignée et un parcours qui mène à l'action : prise de contact, devis, réservation.</p>
             <ul class="chips"><li>Stratégie de contenu</li><li>Design sur mesure</li><li>Formulaires & prise de RDV</li><li>SEO de base</li></ul>
           </div>
-          <figure class="stack__img"><img src="assets/img/forme.jpg" alt="Maison d'architecte éclairée au crépuscule" loading="lazy" /></figure>
+          <figure class="stack__img"><img src="assets/img/forme.webp" alt="Maison d'architecte éclairée au crépuscule" loading="lazy" /></figure>
         </article>
         <article class="stack__card c-2" style="--i:1">
           <div class="stack__body">
@@ -228,7 +227,7 @@
             <p>Des fiches produits qui donnent envie, un tunnel de commande fluide et un paiement sécurisé.</p>
             <ul class="chips"><li>Shopify ou sur mesure</li><li>Paiement Stripe</li><li>Gestion des stocks</li><li>Emails de commande</li></ul>
           </div>
-          <figure class="stack__img"><img src="assets/img/brume-vase.jpg" alt="Vase en céramique blanc sur un socle en marbre" loading="lazy" /></figure>
+          <figure class="stack__img"><img src="assets/img/brume-vase.webp" alt="Vase en céramique blanc sur un socle en marbre" loading="lazy" /></figure>
         </article>
         <article class="stack__card c-4" style="--i:3">
           <div class="stack__body">
@@ -374,7 +373,7 @@
       <div class="footer__links"><p class="mono muted">Suivre</p><a href="#" data-scramble>Instagram</a><a href="#" data-scramble>LinkedIn</a><a href="https://github.com/Martin-tinti" data-scramble>GitHub</a></div>
     </div>
     <p class="footer__word" aria-hidden="true">Nuit</p>
-    <div class="footer__bottom mono"><span>© <span class="js-year"></span> Studio Nuit</span><span>Photos : Unsplash</span><a href="#top">Haut de page ↑</a></div>
+    <div class="footer__bottom mono"><span>© <span class="js-year"></span> Studio Nuit</span><a href="mentions-legales.html">Mentions légales</a><a href="#top">Haut de page ↑</a></div>
   </footer>
 
   <script src="js/vendor/gsap.min.js"></script>

@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Atelier Brume — Céramique faite main</title>
 <meta name="description" content="Atelier Brume, céramique tournée à la main. Pièces uniques. Concept de site." />
-<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>/* polices libres (OFL) hébergées sur le site */
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:400;font-display:swap;src:url(../assets/fonts/dm-sans-7c87a648.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:500;font-display:swap;src:url(../assets/fonts/dm-sans-7c87a648.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:300;font-display:swap;src:url(../assets/fonts/fraunces-069cb90e.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:400;font-display:swap;src:url(../assets/fonts/fraunces-069cb90e.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:600;font-display:swap;src:url(../assets/fonts/fraunces-069cb90e.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+</style>
 <link rel="stylesheet" href="concept.css" />
 <script src="../js/config.js"></script>
 <style>
@@ -114,17 +119,17 @@
       <p>Bols, tasses et vases tournés dans mon atelier de la Drôme. Chaque pièce est unique : quand elle est partie, elle ne revient pas.</p>
       <a class="btn" href="#boutique">Voir la fournée</a>
     </div>
-    <div class="imgs"><img src="../assets/img/brume.jpg" alt="Tasses en grès émaillé" /><div><img src="../assets/img/brume-vase.jpg" alt="Vase blanc sur socle" /><img src="../assets/img/brume-vases.jpg" alt="Petits vases en grès" /></div></div>
+    <div class="imgs"><img src="../assets/img/brume.webp" alt="Tasses en grès émaillé" /><div><img src="../assets/img/brume-vase.webp" alt="Vase blanc sur socle" /><img src="../assets/img/brume-vases.webp" alt="Petits vases en grès" /></div></div>
   </div>
   <div class="band" aria-hidden="true"><span>Grès émaillé · Cuisson à 1 280 °C · Pièces uniques · Expédition soignée · Grès émaillé · Cuisson à 1 280 °C · Pièces uniques · Expédition soignée · </span></div>
 
   <section id="boutique"><div class="wrap">
     <div class="head"><h2>La fournée</h2><div class="filters"><button aria-pressed="true" data-f="all">Tout</button><button aria-pressed="false" data-f="tasse">Tasses</button><button aria-pressed="false" data-f="bol">Bols</button><button aria-pressed="false" data-f="vase">Vases</button></div></div>
     <div class="grid">
-      <article class="item" data-cat="tasse"><div class="ph"><img src="../assets/img/brume.jpg" alt="" /><span class="tag">Pièce unique</span></div><div class="row"><h3>Tasse Écume</h3><span class="price">34 €</span></div><p class="meta">Grès moucheté · 25 cl</p><button class="btn btn--ghost js-add" data-name="Tasse Écume" data-price="34">Ajouter</button></article>
-      <article class="item" data-cat="vase"><div class="ph"><img src="../assets/img/brume-vase.jpg" alt="" /><span class="tag">Pièce unique</span></div><div class="row"><h3>Vase Arche</h3><span class="price">92 €</span></div><p class="meta">Émail lait · 32 cm</p><button class="btn btn--ghost js-add" data-name="Vase Arche" data-price="92">Ajouter</button></article>
-      <article class="item" data-cat="bol"><div class="ph"><img src="../assets/img/brume-plats.jpg" alt="" /><span class="tag">Série de 4</span></div><div class="row"><h3>Assiettes Galet</h3><span class="price">120 €</span></div><p class="meta">Émail bleu brume · Ø 24 cm</p><button class="btn btn--ghost js-add" data-name="Assiettes Galet" data-price="120">Ajouter</button></article>
-      <article class="item" data-cat="vase"><div class="ph"><img src="../assets/img/brume-vases.jpg" alt="" /><span class="tag">Trio</span></div><div class="row"><h3>Soliflores</h3><span class="price">68 €</span></div><p class="meta">Grès brut · 12 à 18 cm</p><button class="btn btn--ghost js-add" data-name="Soliflores" data-price="68">Ajouter</button></article>
+      <article class="item" data-cat="tasse"><div class="ph"><img src="../assets/img/brume.webp" alt="" /><span class="tag">Pièce unique</span></div><div class="row"><h3>Tasse Écume</h3><span class="price">34 €</span></div><p class="meta">Grès moucheté · 25 cl</p><button class="btn btn--ghost js-add" data-name="Tasse Écume" data-price="34">Ajouter</button></article>
+      <article class="item" data-cat="vase"><div class="ph"><img src="../assets/img/brume-vase.webp" alt="" /><span class="tag">Pièce unique</span></div><div class="row"><h3>Vase Arche</h3><span class="price">92 €</span></div><p class="meta">Émail lait · 32 cm</p><button class="btn btn--ghost js-add" data-name="Vase Arche" data-price="92">Ajouter</button></article>
+      <article class="item" data-cat="bol"><div class="ph"><img src="../assets/img/brume-plats.webp" alt="" /><span class="tag">Série de 4</span></div><div class="row"><h3>Assiettes Galet</h3><span class="price">120 €</span></div><p class="meta">Émail bleu brume · Ø 24 cm</p><button class="btn btn--ghost js-add" data-name="Assiettes Galet" data-price="120">Ajouter</button></article>
+      <article class="item" data-cat="vase"><div class="ph"><img src="../assets/img/brume-vases.webp" alt="" /><span class="tag">Trio</span></div><div class="row"><h3>Soliflores</h3><span class="price">68 €</span></div><p class="meta">Grès brut · 12 à 18 cm</p><button class="btn btn--ghost js-add" data-name="Soliflores" data-price="68">Ajouter</button></article>
       <article class="item" data-cat="bol"><div class="ph"><div class="shape"><i style="--c:#b9876a;width:62%;height:34%;border-radius:8% 8% 50% 50%"></i></div><span class="tag">Pièce unique</span></div><div class="row"><h3>Bol Sable</h3><span class="price">48 €</span></div><p class="meta">Émail miel · Ø 15 cm</p><button class="btn btn--ghost js-add" data-name="Bol Sable" data-price="48">Ajouter</button></article>
       <article class="item" data-cat="tasse"><div class="ph"><div class="shape"><i style="--c:#7f9997;width:38%;height:40%;border-radius:10% 10% 22% 22%"></i></div><span class="tag">Pièce unique</span></div><div class="row"><h3>Tasse Lichen</h3><span class="price">36 €</span></div><p class="meta">Émail céladon · 20 cl</p><button class="btn btn--ghost js-add" data-name="Tasse Lichen" data-price="36">Ajouter</button></article>
       <article class="item" data-cat="vase"><div class="ph"><div class="shape"><i style="--c:#3f3a36;width:30%;height:66%;border-radius:40% 40% 14% 14% / 30% 30% 10% 10%"></i></div><span class="tag" style="background:var(--clay);color:#fff">Dernière</span></div><div class="row"><h3>Vase Nuit</h3><span class="price">110 €</span></div><p class="meta">Émail tenmoku · 28 cm</p><button class="btn btn--ghost js-add" data-name="Vase Nuit" data-price="110">Ajouter</button></article>
@@ -133,7 +138,7 @@
   </div></section>
 
   <section class="atelier" id="atelier"><div class="wrap">
-    <img src="../assets/img/brume-plats.jpg" alt="Assiettes en grès empilées à l'atelier" />
+    <img src="../assets/img/brume-plats.webp" alt="Assiettes en grès empilées à l'atelier" />
     <div><p class="tag">L'atelier</p><h2 style="font-size:clamp(38px,4.4vw,64px);margin-top:16px">Trois semaines pour <em>une tasse</em></h2>
       <ol class="steps"><li><div><b>Tournage</b><span>La terre est centrée et montée au tour, puis séchée lentement.</span></div></li>
         <li><div><b>Première cuisson</b><span>Un biscuit à 980 °C pour durcir la pièce avant l'émail.</span></div></li>

@@ -22,6 +22,19 @@ window.STUDIO_CONFIG = {
   // Lien de prise de rendez-vous (Calendly, Cal.com, Google Agenda…). Vide = renvoie vers le contact.
   bookingUrl: '',
 
+  // Mentions légales (obligatoires en France pour un site professionnel)
+  legal: {
+    owner: 'Prénom Nom',                                  // vous, ou le nom de votre société
+    status: 'Entrepreneur individuel (micro-entreprise)', // ou SASU, EURL…
+    siret: '000 000 000 00000',
+    address: 'Adresse postale, code postal, ville',
+    phone: ''                                             // facultatif
+  },
+
+  // Statistiques de visite respectueuses de la vie privée (sans cookie, sans bandeau).
+  // Laissez vide pour ne rien mesurer. Plausible : votre domaine. Umami : l'identifiant du site.
+  analytics: { plausibleDomain: '', umamiWebsiteId: '', umamiSrc: 'https://cloud.umami.is/script.js' },
+
   // Prix affichés
   prices: { lancement: 1490, signature: 3900 },
 
@@ -61,6 +74,13 @@ window.STUDIO_CONFIG = {
 })();
 
 /* Envoi du formulaire : Web3Forms si une clé est réglée, sinon le logiciel mail */
+// Statistiques (si configurées)
+(() => {
+  const a = (window.STUDIO_CONFIG || {}).analytics || {};
+  const add = (src, attrs) => { const sc = document.createElement('script'); sc.defer = true; sc.src = src; Object.entries(attrs).forEach(([k, v]) => sc.setAttribute(k, v)); document.head.appendChild(sc); };
+  if (a.plausibleDomain) add('https://plausible.io/js/script.js', { 'data-domain': a.plausibleDomain });
+  else if (a.umamiWebsiteId) add(a.umamiSrc || 'https://cloud.umami.is/script.js', { 'data-website-id': a.umamiWebsiteId });
+})();
 window.STUDIO_SEND = async (fields) => {
   const c = window.STUDIO_CONFIG;
   const body = Object.entries(fields).map(([k, v]) => `${k} : ${v}`).join('\n');
