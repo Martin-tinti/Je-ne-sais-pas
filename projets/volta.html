@@ -97,6 +97,11 @@
   td:last-child { font-weight: 700; text-align: right; }
 
   /* Essai */
+  .road { position: relative; min-height: 80vh; display: grid; align-items: end; padding: 0; overflow: hidden; color: #fff; }
+  .road img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .road::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.65)); }
+  .road .wrap { position: relative; z-index: 1; padding-top: 80px; padding-bottom: clamp(48px, 7vw, 100px); display: grid; gap: 16px; }
+  .road h2 { font: 900 clamp(48px, 8vw, 120px)/.92 var(--sans); letter-spacing: -.035em; text-transform: uppercase; }
   .essai { background: var(--lime); }
   .essai form { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 12px; }
   .essai input, .essai select { min-width: 0; width: 100%; height: 54px; padding: 0 16px; border: 1.5px solid var(--ink); border-radius: 4px; background: transparent; font: 500 16px var(--sans); color: var(--ink); }
@@ -168,6 +173,11 @@
       <tr><td>Garantie batterie</td><td>8 ans ou 200 000 km</td></tr>
     </table>
   </div></section>
+
+  <section class="road" aria-label="Sur la route">
+    <img src="../assets/img/volta-route.webp" alt="Conduite au crépuscule, mains sur le volant" loading="lazy" />
+    <div class="wrap"><p class="mono">Silence à bord · 0 émission à l'usage</p><h2>La route,<br />sans le bruit.</h2></div>
+  </section>
 
   <section class="essai" id="essai"><div class="wrap">
     <div class="head"><h2>Essayez-la près de chez vous</h2><p style="color:#2a2c20">30 minutes au volant, sans vendeur à côté. On vous apporte la voiture.</p></div>

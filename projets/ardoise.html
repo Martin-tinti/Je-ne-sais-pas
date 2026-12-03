@@ -57,6 +57,12 @@
   .dish small { grid-column: 1; font-size: 19px; opacity: .7; }
   .dish b { font-weight: 700; }
   .board .formula { margin-top: 26px; border-top: 2px dashed rgba(241,239,232,.3); padding-top: 20px; font: 700 28px var(--hand); text-align: center; }
+  .plates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 26px; }
+  .plates figure { margin: 0; display: grid; gap: 10px; }
+  .plates img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 14px; transition: transform .8s cubic-bezier(.16,1,.3,1); }
+  .plates figure:hover img { transform: scale(1.03); }
+  .plates figcaption { font: 600 22px var(--hand); }
+  @media (max-width: 860px) { .plates { grid-template-columns: 1fr 1fr; } .plates figure:last-child { display: none; } }
   @media (max-width: 860px) { .board .cols { grid-template-columns: 1fr; gap: 10px; } }
 
   .resa { display: grid; grid-template-columns: 1fr 1.1fr; gap: 6vw; align-items: start; }
@@ -118,11 +124,16 @@
         <div class="dish"><span>Café gourmand</span><b>10</b><small>trois douceurs</small></div></div>
     </div>
     <p class="formula">Midi : entrée + plat ou plat + dessert — 21 €</p>
+  </div>
+  <div class="plates">
+    <figure><img src="../assets/img/ardoise-plat1.webp" alt="Assiettes du jour partagées au centre de la table" loading="lazy" /><figcaption>Les entrées à partager</figcaption></figure>
+    <figure><img src="../assets/img/ardoise-plat2.webp" alt="Pièce de bœuf grillée et frites maison" loading="lazy" /><figcaption>La viande du marché</figcaption></figure>
+    <figure><img src="../assets/img/ardoise-plat3.webp" alt="Part de gâteau aux framboises" loading="lazy" /><figcaption>Le dessert du chef</figcaption></figure>
   </div></div></section>
 
   <section id="reserver" style="padding-top:0"><div class="wrap resa">
     <div><h2>Une table, <em>en 20 secondes.</em></h2><p>Sans appel, sans attente. On vous envoie une confirmation par email, et un rappel le jour même.</p>
-      <img src="../assets/img/ardoise-cafe.webp" alt="Cafés servis en fin de repas" style="border-radius:20px;margin-top:30px;aspect-ratio:16/10;object-fit:cover;width:100%" /></div>
+      <img src="../assets/img/ardoise-table.webp" alt="Une table du soir, assiettes servies et verres de vin" loading="lazy" style="border-radius:20px;margin-top:30px;aspect-ratio:16/10;object-fit:cover;width:100%" /></div>
     <form class="widget js-resa">
       <span class="lbl">Combien de personnes ?</span>
       <div class="chips js-people"><button type="button" aria-pressed="false">1</button><button type="button" aria-pressed="true">2</button><button type="button" aria-pressed="false">3</button><button type="button" aria-pressed="false">4</button><button type="button" aria-pressed="false">5</button><button type="button" aria-pressed="false">6+</button></div>
@@ -144,7 +155,7 @@
   </div></section>
 
   <section id="evenements" style="padding-top:0"><div class="wrap"><div class="events">
-    <img src="../assets/img/ardoise-cafe.webp" alt="" />
+    <img src="../assets/img/ardoise-salle.webp" alt="La salle dressée pour un dîner privé" loading="lazy" />
     <div><h2>Privatisez la salle</h2><p style="opacity:.8">Jusqu'à 40 convives, menu sur mesure composé avec le chef. Anniversaires, équipes, fiançailles.</p><a class="btn js-priv" href="#reserver" style="justify-self:start">Demander un devis</a></div>
   </div></div></section>
 </main>

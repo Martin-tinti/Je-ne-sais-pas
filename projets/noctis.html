@@ -64,6 +64,11 @@
   .scents { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: var(--line); }
   .scent { background: var(--bg); padding: 48px 36px; display: grid; gap: 22px; justify-items: center; text-align: center; transition: background .5s; }
   .scent:hover { background: var(--bg2); }
+  .shot { width: 100%; aspect-ratio: 4/5; overflow: hidden; margin: 0 0 6px; background: #0e0c0a; }
+  .shot img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s cubic-bezier(.2,.7,.2,1), filter .8s; filter: saturate(.9) brightness(.92); }
+  .scent:hover .shot img { transform: scale(1.05); filter: none; }
+  .shot--box { aspect-ratio: 16/10; }
+  .house__img { aspect-ratio: 3/4; max-height: 520px; }
   .bottle { width: 92px; height: 140px; position: relative; margin-top: 30px; border-radius: 10px 10px 14px 14px; background: linear-gradient(160deg, rgba(255,255,255,.55), var(--c) 45%, rgba(0,0,0,.5)); box-shadow: inset 0 0 18px rgba(255,255,255,.25), 0 30px 60px -20px var(--c); }
   .bottle::before { content: ""; position: absolute; left: 50%; top: -30px; width: 34px; height: 30px; transform: translateX(-50%); background: linear-gradient(#e7c58f, #8a6a3a); border-radius: 3px; }
   .bottle::after { content: ""; position: absolute; left: 18%; right: 18%; top: 44%; height: 30px; border: 1px solid rgba(255,255,255,.5); }
@@ -135,13 +140,13 @@
     <div class="wrap">
       <div class="center"><p class="eyebrow">La collection</p><h2>Trois heures, trois sillages</h2><p>Chaque parfum Noctis capture une heure de la nuit. Composés à Grasse, macérés huit semaines, flacons rechargeables.</p></div>
       <div class="scents">
-        <article class="scent" style="--c:#c98a3e"><div class="bottle"></div><p class="hour">19 h 47</p><h3>L'heure dorée</h3>
+        <article class="scent" style="--c:#c98a3e"><figure class="shot"><img src="../assets/img/noctis-doree.webp" alt="Flacons ambrés de L'heure dorée dans une lumière chaude" loading="lazy" decoding="async" /></figure><p class="hour">19 h 47</p><h3>L'heure dorée</h3>
           <div class="notes"><div><span>Tête</span><b>Bergamote, safran</b></div><div><span>Cœur</span><b>Fleur d'oranger</b></div><div><span>Fond</span><b>Ambre, bois blond</b></div></div>
           <div class="buy"><span>145 €</span><button class="btn js-add">Ajouter</button></div></article>
-        <article class="scent" style="--c:#4a5d8f"><div class="bottle"></div><p class="hour">23 h 10</p><h3>L'heure bleue</h3>
+        <article class="scent" style="--c:#4a5d8f"><figure class="shot"><img src="../assets/img/noctis-bleue.webp" alt="Flacon de L'heure bleue sous une voûte dorée" loading="lazy" decoding="async" /></figure><p class="hour">23 h 10</p><h3>L'heure bleue</h3>
           <div class="notes"><div><span>Tête</span><b>Iris, poivre rose</b></div><div><span>Cœur</span><b>Violette, cuir doux</b></div><div><span>Fond</span><b>Musc, cèdre</b></div></div>
           <div class="buy"><span>155 €</span><button class="btn js-add">Ajouter</button></div></article>
-        <article class="scent" style="--c:#5b2f3c"><div class="bottle"></div><p class="hour">03 h 00</p><h3>Minuit passé</h3>
+        <article class="scent" style="--c:#5b2f3c"><figure class="shot"><img src="../assets/img/noctis-minuit.webp" alt="Flacon de Minuit passé posé sur un socle en bois" loading="lazy" decoding="async" /></figure><p class="hour">03 h 00</p><h3>Minuit passé</h3>
           <div class="notes"><div><span>Tête</span><b>Cardamome</b></div><div><span>Cœur</span><b>Rose noire, encens</b></div><div><span>Fond</span><b>Oud, vanille</b></div></div>
           <div class="buy"><span>175 €</span><button class="btn js-add">Ajouter</button></div></article>
       </div>
@@ -158,13 +163,14 @@
         <p class="eyebrow">La Maison</p>
         <p>Fondée en 2019 dans un ancien atelier de Grasse, Noctis compose des parfums en petites séries. Chaque flacon est numéroté, chaque formule pensée pour évoluer sur la peau du soir jusqu'au matin.</p>
         <p>Nos parfumeurs travaillent avec des producteurs de la région pour la fleur d'oranger, l'iris et la rose, récoltés à la main.</p>
+        <figure class="shot house__img"><img src="../assets/img/noctis-maison.webp" alt="Bougie allumée sur la table en bois de l'atelier" loading="lazy" decoding="async" /></figure>
       </div>
     </div>
   </section>
 
   <section class="box" id="coffret">
     <div class="wrap">
-      <div class="vials"><div class="vial" style="--c:#c98a3e"></div><div class="vial" style="--c:#4a5d8f"></div><div class="vial" style="--c:#5b2f3c"></div></div>
+      <figure class="shot shot--box"><img src="../assets/img/noctis-coffret.webp" alt="Rangée de flacons anciens, à la lueur du soir" loading="lazy" decoding="async" /></figure>
       <div>
         <p class="eyebrow">Coffret découverte</p>
         <h2>Toute la nuit, en trois flacons</h2>
