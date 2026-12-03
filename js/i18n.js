@@ -40,7 +40,12 @@
     'Touchez le sol pour rouler jusque-là. Glissez pour tourner la vue.': 'Tap the ground to roll there. Drag to turn the view.',
     'Cliquez sur le sol pour rouler jusque-là, ou utilisez les flèches. Espace pour sauter.': 'Click the ground to roll there, or use the arrow keys. Space to jump.',
     "Approchez-vous d'un lieu pour y entrer. Le menu en bas vous y emmène aussi.": 'Get close to a place to enter it. The menu at the bottom takes you there too.',
-    "Passer l'intro": 'Skip intro', '1 / 2': '1 / 2', '2 / 2': '2 / 2', 'Voir la version classique': 'See the classic version',
+    "Passer l'intro": 'Skip intro',
+    'Défi': 'Challenge', 'Défi des lueurs': 'Glow challenge', 'Mini-jeu': 'Mini-game', 'Mini-jeu · 45 s': 'Mini-game · 45 s',
+    'Jouer': 'Play', 'Rejouer': 'Play again', 'Plus tard': 'Later', 'lueurs': 'glows', 'Pas encore de record': 'No record yet',
+    'Nouveau record !': 'New record!', 'Bien joué !': 'Well played!', 'Attrapez les lueurs !': 'Catch the glows!',
+    'Attrapez le plus de lueurs possible en 45 secondes.': 'Catch as many glows as you can in 45 seconds.',
+    'Attrapez le plus de lueurs possible en 45 secondes. Roulez dessus pour les prendre.': 'Catch as many glows as you can in 45 seconds. Roll over them to take them.', '1 / 2': '1 / 2', '2 / 2': '2 / 2', 'Voir la version classique': 'See the classic version',
     'Chargement…': 'Loading…', 'Votre navigateur ne gère pas la 3D': 'Your browser does not support 3D',
     'Clic / toucher': 'Click / tap', 'se déplacer': 'move', 'Pincer': 'Pinch', 'zoomer': 'zoom',
     'Flèches / ZQSD': 'Arrows / WASD', 'rouler': 'roll', 'Espace': 'Space', 'sauter': 'jump',
@@ -234,6 +239,8 @@
     'Comparatif entre un template et un site sur mesure': 'Comparison between a template and a bespoke site'
   };
   const RULES = [
+    [/^Record : (\d+) lueurs?$/, (m) => `Record: ${m[1]} glow${m[1] === '1' ? '' : 's'}`],
+    [/^(\d+) lueurs? attrapées? en (\d+) secondes\.$/, (m) => `${m[1]} glow${m[1] === '1' ? '' : 's'} caught in ${m[2]} seconds.`],
     [/^Cristal trouvé ! Encore (\d+) à découvrir$/, (m) => `Crystal found! ${m[1]} left to discover`],
     [/^Environ (\d+) semaines de réalisation$/, (m) => `About ${m[1]} weeks of work`],
     [/^Projet suivant : (.+) →$/, (m) => `Next project: ${m[1]} →`],

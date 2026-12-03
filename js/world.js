@@ -102,6 +102,7 @@ const byId = (id) => PLACES.find((p) => p.id === id);
 const MUSH = [];
 const CRYSTALS = [[-40, 7], [37, -3], [5, 38], [19, -33], [-23, 22]].map(([x, z]) => ({ pos: new THREE.Vector3(x, 0, z), found: false }));
 const START = new THREE.Vector3(0, 0, 15);
+const GAME_POS = new THREE.Vector3(0, 0, 31); // pierre du défi des lueurs
 const RIVER = [[-11, 2], [-15, 0.6], [-19.5, -0.8], [-24, -1.2], [-28.5, -0.4], [-33, 0.6], [-37.5, 0.4], [-41.2, -0.2], [-44.2, -0.4]].map(([x, z]) => new THREE.Vector3(x, 0, z));
 const nearRiver = (x, z, d) => RIVER.some((p, i) => i > 0 && (() => { const a = RIVER[i - 1]; const t = Math.max(0, Math.min(1, ((x - a.x) * (p.x - a.x) + (z - a.z) * (p.z - a.z)) / ((p.x - a.x) ** 2 + (p.z - a.z) ** 2))); return Math.hypot(x - (a.x + t * (p.x - a.x)), z - (a.z + t * (p.z - a.z))) < d; })());
 
@@ -990,7 +991,7 @@ const addProp = (id, x, z, y, shape, half, mass, rotY = 0) => {
   props.push({ mesh, body, home });
 };
 function buildForest() {
-  const free = (x, z, place = 6.5, path = 2.6) => Math.hypot(x, z) < R - 2.5 && !nearPlace(x, z, place) && !onPath(x, z, path) && Math.hypot(x + 11, z - 2) > 6 && Math.hypot(x, z + 12.5) > 4 && !nearRiver(x, z, 2.6) && !CRYSTALS.some((c) => Math.hypot(c.pos.x - x, c.pos.z - z) < 3) && Math.hypot(x, z + 19.5) > 4;
+  const free = (x, z, place = 6.5, path = 2.6) => Math.hypot(x, z) < R - 2.5 && !nearPlace(x, z, place) && !onPath(x, z, path) && Math.hypot(x + 11, z - 2) > 6 && Math.hypot(x, z + 12.5) > 4 && !nearRiver(x, z, 2.6) && !CRYSTALS.some((c) => Math.hypot(c.pos.x - x, c.pos.z - z) < 3) && Math.hypot(x, z + 19.5) > 4 && Math.hypot(x - GAME_POS.x, z - GAME_POS.z) > 4.5;
 
   /* Arbres tordus, feuillage sombre bordé de lumière */
   const trunks = [], crowns = [], lights = [], beads = [];
@@ -1571,10 +1572,21 @@ window.addEventListener('resize', resize);
 /*  Son                                                        */
 /* ---------------------------------------------------------- */
 const sound = (() => {
-  let ctx, master, filter, hum, water, on = false;
+  let ctx, master, filter, hum, water, fx, amb, rollG, rollF, on = false;
+  // petit bruit blanc stéréo réutilisable
+  const noise = (sec, ch = 1) => { const b = ctx.createBuffer(ch, ctx.sampleRate * sec, ctx.sampleRate); for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return b; };
+  const pan = (v) => { const pn = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (pn.pan) pn.pan.value = v; pn.connect(amb); return pn; };
   const start = () => {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    // tout passe par un compresseur doux : pas de saturation, un ensemble homogène
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3; comp.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 0; master.connect(comp);
+    // bus des effets : même réverbération de clairière pour tous les sons du monde
+    fx = ctx.createGain(); fx.gain.value = 0; fx.connect(comp);
+    const fxVerb = ctx.createConvolver(), fl = ctx.sampleRate * 2.6, fir = ctx.createBuffer(2, fl, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = fir.getChannelData(c); for (let i = 0; i < fl; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / fl, 3.6); }
+    fxVerb.buffer = fir; const fxSend = ctx.createGain(); fxSend.gain.value = 0.32; fx.connect(fxSend).connect(fxVerb).connect(comp);
+    amb = ctx.createGain(); amb.gain.value = 1; amb.connect(fx);
     filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 500; filter.Q.value = 3; filter.connect(master);
     // nappe grave discrète, ouverte par la vitesse du feu follet
     [[73.4, 'sine', 0.1], [110, 'triangle', 0.03]].forEach(([f, type, g], i) => {
@@ -1585,13 +1597,48 @@ const sound = (() => {
     const lfo = ctx.createOscillator(); lfo.frequency.value = 0.05;
     const lg = ctx.createGain(); lg.gain.value = 180; lfo.connect(lg).connect(filter.frequency); lfo.start();
     // bourdonnement des pierres et murmure de l'eau, dosés selon la position
-    hum = ctx.createGain(); hum.gain.value = 0; hum.connect(ctx.destination);
+    hum = ctx.createGain(); hum.gain.value = 0; hum.connect(amb);
     [[98, 1], [147, 0.5], [196.5, 0.25]].forEach(([f, g]) => { const o = ctx.createOscillator(); o.frequency.value = f; const gg = ctx.createGain(); gg.gain.value = g; o.connect(gg).connect(hum); o.start(); });
     water = ctx.createGain(); water.gain.value = 0;
     const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     const ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true;
     const wf = ctx.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 1100; wf.Q.value = 0.5;
-    ns.connect(wf).connect(water).connect(ctx.destination); ns.start();
+    ns.connect(wf).connect(water).connect(amb); ns.start();
+    // vent du soir : souffle grave, en rafales lentes
+    const wsrc = ctx.createBufferSource(); wsrc.buffer = noise(4, 2); wsrc.loop = true;
+    const wlp = ctx.createBiquadFilter(); wlp.type = 'lowpass'; wlp.frequency.value = 420; wlp.Q.value = 0.7;
+    const wg = ctx.createGain(); wg.gain.value = 0.05;
+    const wl1 = ctx.createOscillator(); wl1.frequency.value = 0.06; const wl1g = ctx.createGain(); wl1g.gain.value = 260; wl1.connect(wl1g).connect(wlp.frequency); wl1.start();
+    const wl2 = ctx.createOscillator(); wl2.frequency.value = 0.11; const wl2g = ctx.createGain(); wl2g.gain.value = 0.03; wl2.connect(wl2g).connect(wg.gain); wl2.start();
+    wsrc.connect(wlp).connect(wg).connect(amb); wsrc.start();
+    // souffle du feu follet quand il roule
+    const rsrc = ctx.createBufferSource(); rsrc.buffer = noise(2); rsrc.loop = true;
+    rollF = ctx.createBiquadFilter(); rollF.type = 'bandpass'; rollF.frequency.value = 900; rollF.Q.value = 0.8;
+    rollG = ctx.createGain(); rollG.gain.value = 0; rsrc.connect(rollF).connect(rollG).connect(fx); rsrc.start();
+    // la forêt vit : grillons du crépuscule et oiseaux lointains, joués au hasard
+    setInterval(() => {
+      if (!on || document.hidden) return;
+      if (Math.random() < 0.07) crickets();
+      if (Math.random() < 0.014) bird();
+    }, 250);
+  };
+  const crickets = () => {
+    const out = pan(Math.random() * 1.6 - 0.8), f = 4200 + Math.random() * 600, n = 4 + Math.floor(Math.random() * 5), t0 = ctx.currentTime + 0.02;
+    for (let k = 0; k < n; k++) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + k * 0.075; o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.0032, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+      o.connect(g).connect(out); o.start(t); o.stop(t + 0.05);
+    }
+  };
+  const bird = () => {
+    const out = pan(Math.random() * 1.4 - 0.7), base = 2300 + Math.random() * 1200, n = 2 + Math.floor(Math.random() * 3);
+    let t = ctx.currentTime + 0.05;
+    for (let k = 0; k < n; k++) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), up = k % 2 === 0, d = 0.08 + Math.random() * 0.06;
+      o.type = 'sine'; o.frequency.setValueAtTime(base * (up ? 0.85 : 1.25), t); o.frequency.exponentialRampToValueAtTime(base * (up ? 1.3 : 0.9), t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.009, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.02); t += d + 0.05 + Math.random() * 0.08;
+    }
   };
   // Musique originale, jouée en direct par le code (donc libre de droits) :
   // quatre accords rêveurs de 8 secondes, une nappe, une basse et une petite mélodie de cloches.
@@ -1652,18 +1699,27 @@ const sound = (() => {
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
     master.gain.linearRampToValueAtTime(on ? 0.22 : 0, ctx.currentTime + (on ? 2 : 0.4));
+    fx.gain.cancelScheduledValues(ctx.currentTime); fx.gain.setValueAtTime(fx.gain.value, ctx.currentTime);
+    fx.gain.linearRampToValueAtTime(on ? 1 : 0, ctx.currentTime + (on ? 1 : 0.3));
     btn.setAttribute('aria-pressed', on);
     $('.js-sound-txt').textContent = on ? 'Son activé' : 'Son coupé';
   };
   btn.addEventListener('click', () => set(!on));
   return {
     set,
-    speed(v) { if (on) filter.frequency.setTargetAtTime(500 + v * 90, ctx.currentTime, 0.2); },
+    speed(v) { if (!on) return; filter.frequency.setTargetAtTime(500 + v * 90, ctx.currentTime, 0.2); rollG.gain.setTargetAtTime(Math.min(v / 9, 1) * 0.045, ctx.currentTime, 0.15); rollF.frequency.setTargetAtTime(700 + v * 160, ctx.currentTime, 0.2); },
+    jump() {
+      if (!on) return;
+      const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(760, t + 0.2);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(g).connect(fx); o.start(t); o.stop(t + 0.4);
+    },
     blip(f = 880, vol = 0.04, dur = 0.15) {
       if (!on) return;
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f;
       g.gain.setValueAtTime(vol, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
-      o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur + 0.02);
+      o.connect(g).connect(fx); o.start(); o.stop(ctx.currentTime + dur + 0.02);
     },
     ambient(h, w) { if (!ctx || !hum) return; hum.gain.setTargetAtTime(on ? h * 0.045 : 0, ctx.currentTime, 0.4); water.gain.setTargetAtTime(on ? w * 0.07 : 0, ctx.currentTime, 0.4); },
     chime() {
@@ -1671,19 +1727,19 @@ const sound = (() => {
       const f = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093][Math.floor(Math.random() * 6)];
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f;
       g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.018, ctx.currentTime + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.4);
-      o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 1.5);
+      o.connect(g).connect(fx); o.start(); o.stop(ctx.currentTime + 1.5);
     },
     splash(v = 0.5) {
       if (!on) return;
       const len = 0.35, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
       const src = ctx.createBufferSource(); src.buffer = buf; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
-      const g = ctx.createGain(); g.gain.value = 0.16 * v; src.connect(hp).connect(g).connect(ctx.destination); src.start();
+      const g = ctx.createGain(); g.gain.value = 0.16 * v; src.connect(hp).connect(g).connect(fx); src.start();
     },
     arpeggio() {
       if (!on) return;
       [523.25, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t0 = ctx.currentTime + i * 0.09; o.type = 'triangle'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.2); o.connect(g).connect(ctx.destination); o.start(t0); o.stop(t0 + 1.3); });
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.2); o.connect(g).connect(fx); o.start(t0); o.stop(t0 + 1.3); });
     },
     knock(v = 0.5) {
       if (!on) return;
@@ -1692,7 +1748,7 @@ const sound = (() => {
       const src = ctx.createBufferSource(); src.buffer = buf;
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500 + v * 900;
       const g = ctx.createGain(); g.gain.value = 0.35 * v;
-      src.connect(lp).connect(g).connect(ctx.destination); src.start();
+      src.connect(lp).connect(g).connect(fx); src.start();
     },
     whoosh(up = true) {
       if (!on) return;
@@ -1702,7 +1758,7 @@ const sound = (() => {
       const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
       bp.frequency.setValueAtTime(up ? 200 : 3000, ctx.currentTime); bp.frequency.exponentialRampToValueAtTime(up ? 3500 : 180, ctx.currentTime + len);
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + len * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + len);
-      src.connect(bp).connect(g).connect(ctx.destination); src.start();
+      src.connect(bp).connect(g).connect(fx); src.start();
     }
   };
 })();
@@ -1720,7 +1776,14 @@ $$('.dock button').forEach((b) => b.addEventListener('click', () => {
     const cur = nearP && nearP.type === 'project' ? PROJECTS.findIndex((p) => p.id === nearP.id) : projectCursor;
     projectCursor = (cur + 1) % PROJECTS.length;
     const pl = byId(PROJECTS[projectCursor].id); goTo(pl.stand, pl);
-  } else { const pl = byId(id); goTo(pl.stand, pl); }
+  } else if (id === 'defi') {
+    const to = GAME_POS.clone().add(new THREE.Vector3(0, 0, -3.6));
+    goTo(to);
+    // la caméra se place derrière le feu follet, face à la pierre du défi
+    let d = Math.atan2(-(to.x - ballPos.x), -(to.z - ballPos.z)) - cam.targetYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.hypot(to.x - ballPos.x, to.z - ballPos.z) > 3) cam.targetYaw += d;
+  }
+  else { const pl = byId(id); goTo(pl.stand, pl); }
 }));
 
 if (coarse) $('.js-step-move').textContent = 'Touchez le sol pour rouler';
@@ -1789,7 +1852,7 @@ const keys = new Set();
 const jump = () => {
   if (!started || busy || panelOpen) return;
   if (ballBody.position.y < BALL_R + 0.35 && Math.abs(ballBody.velocity.y) < 2) {
-    ballBody.applyImpulse(new CANNON.Vec3(0, 26, 0)); sound.blip(380, 0.05, 0.2); ripple(ballBody.position.x, ballBody.position.z, 0.6);
+    ballBody.applyImpulse(new CANNON.Vec3(0, 26, 0)); sound.jump(); ripple(ballBody.position.x, ballBody.position.z, 0.6);
   }
 };
 
@@ -2338,7 +2401,115 @@ const watchPerf = () => {
   const f = () => { perf.n++; if (performance.now() - perf.t0 < 2500) requestAnimationFrame(f); else if (perf.n / 2.5 < 28) setLow(); };
   requestAnimationFrame(f);
 };
-if (params.has('debug')) window.__island = { scene, CLOUDS, CRYSTALS, teleportBall, goTo, cam, placeCamera, byId, PLACES, setLow, enter, ripple, finalPass, bloom, renderer, get ball() { return ballPos; } };
+if (params.has('debug')) window.__island = { scene, CLOUDS, get game() { return game; }, CRYSTALS, teleportBall, goTo, cam, placeCamera, byId, PLACES, setLow, enter, ripple, finalPass, bloom, renderer, get ball() { return ballPos; } };
+
+
+/* ---------------------------------------------------------- */
+/*  Mini-jeu : le défi des lueurs                              */
+/*  45 secondes pour attraper le plus de lueurs possible.      */
+/* ---------------------------------------------------------- */
+const game = { on: false, n: 0, left: 0, best: 0, orb: null, last: 0 };
+try { game.best = +localStorage.getItem('studio-lueurs-best') || 0; } catch (e) { /* stockage indisponible */ }
+const GAME_TIME = 45;
+const gameCard = $('.game'), gameHud = $('.game-hud'), gameArrow = $('.game-arrow');
+const gameMsg = (title, txt) => { $('.js-game-title').textContent = title; $('.js-game-txt').textContent = txt; $('.js-game-best').textContent = game.best ? `Record : ${game.best} lueur${game.best > 1 ? 's' : ''}` : 'Pas encore de record'; };
+function buildGame() {
+  // l'autel : une dalle ronde, quatre petites pierres et une lueur qui attend
+  const slab = stoneMesh(roughen(new THREE.CylinderGeometry(1.6, 1.8, 0.4, 20, 1), 0.07, 1.4, 81)); slab.position.set(GAME_POS.x, 0.2, GAME_POS.z); scene.add(slab);
+  staticBox(GAME_POS.x, 0.2, GAME_POS.z, 1.6, 0.2, 1.6, 0);
+  for (let k = 0; k < 4; k++) {
+    const a = k * Math.PI / 2 + Math.PI / 4, m = stoneMesh(roughen(taper(new THREE.BoxGeometry(0.45, 1.3, 0.35, 2, 4, 2), 1.3, 0.35), 0.06, 2.2, 90 + k));
+    m.position.set(GAME_POS.x + Math.cos(a) * 2.6, 0.6, GAME_POS.z + Math.sin(a) * 2.6); m.rotation.y = -a; scene.add(m);
+  }
+  const idle = makeOrb(0.8, false); idle.position.set(GAME_POS.x, 1.9, GAME_POS.z); scene.add(idle);
+  animated.push((t) => { idle.position.y = 1.9 + Math.sin(t * 1.6) * 0.15; idle.visible = !game.on; idle.children[0].scale.setScalar(1 + Math.sin(t * 3) * 0.08); });
+  addLabel(null, GAME_POS.clone().setY(3.2), 'Défi des lueurs', 'Mini-jeu · 45 s', 'label--small');
+  // la lueur à attraper
+  game.orb = makeOrb(1); game.orb.visible = false; scene.add(game.orb);
+  animated.push(gameTick);
+}
+// une lueur : cœur doré, halo et colonne de lumière visible de loin
+function makeOrb(size, withBeam = true) {
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.32 * size, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd7a0).multiplyScalar(2.6), toneMapped: false }));
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.75 * size, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * size, 0.5 * size, 16, 16, 1, true).translate(0, 8, 0), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTime: TIME },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'uniform float uTime; varying vec2 vUv; void main(){ float a = pow(1.0 - vUv.y, 2.2) * (0.4 + 0.2 * sin(uTime * 4.0 + vUv.y * 12.0)); gl_FragColor = vec4(vec3(1.0, 0.72, 0.42) * a, a); }'
+  }));
+  beam.position.y = -0.3;
+  g.add(core, halo); if (withBeam) g.add(beam);
+  return g;
+}
+const spawnOrb = () => {
+  for (let k = 0; k < 80; k++) {
+    const a = Math.random() * Math.PI * 2, r = 6 + Math.random() * (R - 12), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const d = Math.hypot(x - ballPos.x, z - ballPos.z);
+    if (d < 8 || d > 24) continue;
+    if (nearRiver(x, z, 2.2) || Math.hypot(x + 11, z - 2) < 5.5) continue;
+    if (PLACES.some((pl) => Math.hypot(pl.pos.x - x, pl.pos.z - z) < 5)) continue;
+    game.orb.position.set(x, islandH(x, z) * 0.35 + 1.1, z);
+    game.orb.scale.setScalar(0.01);
+    gsap.to(game.orb.scale, { x: 1, y: 1, z: 1, duration: 0.6, ease: 'back.out(2)' });
+    return;
+  }
+  game.orb.position.set(-ballPos.x * 0.5, 1.1, -ballPos.z * 0.5);
+};
+const fmt = (sec) => `${Math.floor(sec / 60)}:${String(Math.max(0, Math.floor(sec % 60))).padStart(2, '0')}`;
+const gameStart = () => {
+  if (game.on || busy || panelOpen) return;
+  game.on = true; game.n = 0; game.left = GAME_TIME; game.last = 0;
+  gameCard.hidden = true; gameHud.hidden = false; document.body.classList.add('is-game');
+  $('.js-game-n').textContent = '0'; $('.js-game-time').textContent = fmt(GAME_TIME);
+  game.orb.visible = true; spawnOrb();
+  sound.arpeggio(); toast('Attrapez les lueurs !');
+  canvas.focus({ preventScroll: true });
+};
+const gameEnd = () => {
+  game.on = false; game.orb.visible = false; gameHud.hidden = true; gameArrow.hidden = true; document.body.classList.remove('is-game');
+  const record = game.n > game.best;
+  if (record) { game.best = game.n; try { localStorage.setItem('studio-lueurs-best', String(game.best)); } catch (e) { /* stockage indisponible */ } }
+  sound.arpeggio(); if (record) setTimeout(() => sound.arpeggio(), 450);
+  gameMsg(record ? 'Nouveau record !' : 'Bien joué !', `${game.n} lueur${game.n > 1 ? 's' : ''} attrapée${game.n > 1 ? 's' : ''} en ${GAME_TIME} secondes.`);
+  $('.js-game-play').textContent = 'Rejouer';
+  gameCard.hidden = false; gameCard.classList.add('is-result'); game.resAt = ballPos.clone();
+};
+function gameTick(t) {
+  const dt = Math.min(0.1, game.last ? t - game.last : 0); game.last = t;
+  const nearStone = started && !busy && !panelOpen && Math.hypot(ballPos.x - GAME_POS.x, ballPos.z - GAME_POS.z) < 5;
+  if (!game.on) {
+    if (nearStone && gameCard.hidden) { gameMsg('Défi des lueurs', `Attrapez le plus de lueurs possible en ${GAME_TIME} secondes. Roulez dessus pour les prendre.`); $('.js-game-play').textContent = 'Jouer'; gameCard.classList.remove('is-result'); gameCard.hidden = false; }
+    else if (!nearStone && !gameCard.hidden && !gameCard.classList.contains('is-result')) gameCard.hidden = true;
+    else if (!nearStone && gameCard.classList.contains('is-result') && game.resAt && ballPos.distanceTo(game.resAt) > 6) { gameCard.hidden = true; gameCard.classList.remove('is-result'); }
+    document.body.classList.toggle('has-game-card', !gameCard.hidden);
+    return;
+  }
+  if (panelOpen || busy) return;
+  game.left -= dt;
+  $('.js-game-time').textContent = fmt(Math.ceil(game.left));
+  gameHud.classList.toggle('is-hurry', game.left < 10);
+  const o = game.orb; o.position.y += Math.sin(t * 2.4) * 0.004; o.children[0].scale.setScalar(1 + Math.sin(t * 6) * 0.1);
+  if (Math.hypot(o.position.x - ballPos.x, o.position.z - ballPos.z) < 1.7 && ballPos.y < o.position.y + 2) {
+    game.n++; $('.js-game-n').textContent = game.n;
+    gsap.fromTo(gameHud, { scale: 1.15 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' });
+    sound.blip(660 + Math.min(game.n, 20) * 45, 0.05, 0.5); sound.chime();
+    ripple(o.position.x, o.position.z, 1.1);
+    spawnOrb();
+  }
+  // flèche vers la lueur quand elle est hors de l'écran
+  tmp.copy(o.position).project(camera);
+  const inside = tmp.z < 1 && Math.abs(tmp.x) < 0.9 && Math.abs(tmp.y) < 0.85;
+  gameArrow.hidden = inside;
+  if (!inside) {
+    let x = tmp.x, y = tmp.y; if (tmp.z > 1) { x = -x; y = -y; }
+    const a = Math.atan2(y, x), k = 0.82 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)) * 1.05);
+    gameArrow.style.transform = `translate(${(Math.cos(a) * k * 0.5 + 0.5) * window.innerWidth}px, ${(-Math.sin(a) * k * 0.5 + 0.5) * window.innerHeight}px) rotate(${-a}rad)`;
+  }
+  if (game.left <= 0) gameEnd();
+}
+$('.js-game-play').addEventListener('click', gameStart);
+$('.js-game-close').addEventListener('click', () => { gameCard.hidden = true; gameCard.classList.remove('is-result'); });
 
 /* ---------------------------------------------------------- */
 /*  Démarrage                                                  */
@@ -2363,6 +2534,7 @@ Promise.resolve().then(() => {
   buildCrystals();
   if (CFG.apply) CFG.apply(labelsBox);
   buildDecor();
+  buildGame();
   ballPos.copy(ballBody.position);
   placeCamera(true);
   loop();

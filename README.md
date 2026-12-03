@@ -9,10 +9,10 @@ Site d'un studio de création web en deux versions :
   brume qui s'écarte devant le feu follet, étang étoilé, rayons de soleil dorés, pierres à runes qui
   s'éveillent à son approche. Les projets sont des arches de pierre où l'image flotte comme un voile ;
   les traverser en roulant (ou appuyer sur « Entrer ») ouvre un vortex vers leur page. Chaque lieu est
-  entouré d'un cercle de fées.
+  entouré d'un cercle de fées. Autour, des îlots flottants boisés.
 - **`projets/` — six sites concepts complets** (Noctis, Volta, Atelier Brume, Orbe, Maison Lumen, Ardoise),
   chacun avec sa propre identité et des fonctions qui marchent (panier, configurateur, simulateurs,
-  réservation). Ils s'ouvrent depuis l'île et depuis la version classique.
+  réservation), illustrés de vraies photos libres de droits. Ils s'ouvrent depuis l'île et depuis la version classique.
 - **`site.html` — la version classique** : tout le site sur une page, avec shaders sur les photos.
 
 ## Voir le site en local
@@ -25,7 +25,13 @@ Puis ouvrir http://localhost:8000
 
 ## Le monde en bref
 
-- **Intro** : plongée depuis les nuages, la forêt s'allume en vague, le nom s'écrit en lumière.
+- **Page d'arrivée** : le vrai ciel du couchant, en 3D et en direct, avec l'île qui flotte au loin dans la mer de nuages.
+- **Intro** : au clic sur « Visiter l'île », descente dans les nuages en trois temps (le nom du studio écrit en lumière,
+  « Vous êtes le feu follet », « Chaque arche est un projet »), avec un bouton « Passer l'intro ».
+- **Mini-jeu « Défi des lueurs »** : une pierre au sud de l'île (ou le bouton « Défi » du menu) lance une partie de 45 s ;
+  il faut attraper le plus de lueurs possible en roulant dessus. Une flèche indique la lueur, le record est gardé dans le navigateur.
+- **Son** : musique originale générée par le code, vent du soir, grillons, oiseaux lointains, souffle du feu follet,
+  eau, pierres qui bourdonnent ; tous les effets partagent la même réverbération de clairière.
 - **Monde vivant** : cycle crépuscule, rivière lumineuse et cascade, essaim de lucioles, papillons, étoiles filantes.
 - **Le jeu** : 5 cristaux cachés sur l'île (compteur en haut, récompense = code promo), un **laboratoire secret**
   caché derrière l'arbre-mère, sons d'interaction (champignons qui tintent, éclaboussures, pierres qui bourdonnent),
