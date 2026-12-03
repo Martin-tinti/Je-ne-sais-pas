@@ -1,0 +1,12 @@
+/* Bandeau commun aux sites concepts (masqué quand le site est affiché dans l'île) */
+.concept-bar {
+  position: sticky; top: 0; z-index: 1000; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px max(16px, 2vw); background: #05050a; color: #f2f0ea; font: 500 13px/1.3 "Geist", system-ui, sans-serif;
+}
+.concept-bar a { color: inherit; text-decoration: none; }
+.concept-bar .cb-back { opacity: .85; }
+.concept-bar .cb-back:hover { opacity: 1; }
+.concept-bar span { opacity: .6; text-align: center; }
+.concept-bar .cb-cta { padding: 6px 12px; border-radius: 999px; background: #f2f0ea; color: #05050a; white-space: nowrap; }
+.embed .concept-bar { display: none; }
+@media (max-width: 640px) { .concept-bar span { display: none; } }

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Atelier Brume — Céramique faite main</title>
+<meta name="description" content="Atelier Brume, céramique tournée à la main. Pièces uniques. Concept de site." />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="concept.css" />
+<style>
+  :root { --bg: #f4eee6; --card: #ebe2d6; --ink: #3a2b20; --clay: #9a5b34; --muted: #7d6b5c; --line: rgba(58,43,32,.14);
+    --serif: "Fraunces", Georgia, serif; --sans: "DM Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; max-width: 100%; }
+  .wrap { width: min(1280px, 100% - 2 * max(16px, 3vw)); margin: 0 auto; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 300; line-height: 1.05; letter-spacing: -.01em; }
+  em { font-style: italic; color: var(--clay); }
+  .btn { display: inline-flex; align-items: center; gap: 10px; height: 50px; padding: 0 24px; border-radius: 999px; background: var(--ink); color: var(--bg); font: 500 15px var(--sans); border: 0; cursor: pointer; transition: background .3s; }
+  .btn:hover { background: var(--clay); }
+  .btn--ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  .btn--ghost:hover { background: var(--ink); color: var(--bg); }
+  .tag { display: inline-block; padding: 4px 10px; border-radius: 999px; background: var(--bg); font-size: 12px; font-weight: 500; }
+
+  header { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: 20px; }
+  .logo { font: italic 400 26px var(--serif); }
+  header nav { display: flex; gap: 26px; font-weight: 500; }
+  .cart { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+  .cart b { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--clay); color: #fff; font-size: 12px; transition: transform .3s; }
+  .cart b.bump { transform: scale(1.35); }
+  @media (max-width: 760px) { header nav { display: none; } }
+
+  .hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: center; padding: 50px 0 80px; }
+  .hero h1 { font-size: clamp(48px, 6.6vw, 104px); }
+  .hero p { font-size: 19px; color: var(--muted); max-width: 30em; margin: 24px 0 32px; }
+  .hero .imgs { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
+  .hero .imgs img { border-radius: 18px; width: 100%; height: 100%; object-fit: cover; }
+  .hero .imgs img:first-child { aspect-ratio: 4/5; }
+  .hero .imgs div { display: grid; gap: 14px; }
+  .hero .imgs div img { aspect-ratio: 1; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+
+  .band { background: var(--ink); color: var(--bg); padding: 14px 0; overflow: hidden; white-space: nowrap; font: italic 300 22px var(--serif); }
+  .band span { display: inline-block; animation: slide 28s linear infinite; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+
+  section { padding: clamp(70px, 9vw, 120px) 0; }
+  .head { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 36px; flex-wrap: wrap; }
+  .head h2 { font-size: clamp(38px, 4.6vw, 68px); }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filters button { padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: none; font: 500 14px var(--sans); color: var(--ink); cursor: pointer; }
+  .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  .item { display: grid; gap: 12px; }
+  .item[hidden] { display: none; }
+  .item .ph { position: relative; aspect-ratio: 4/5; border-radius: 16px; overflow: hidden; background: var(--card); }
+  .item .ph img { width: 100%; height: 100%; object-fit: cover; transition: transform 1s cubic-bezier(.16,1,.3,1); }
+  .item:hover .ph img { transform: scale(1.06); }
+  .item .ph .tag { position: absolute; left: 12px; top: 12px; }
+  .item .ph .shape { position: absolute; inset: 0; display: grid; place-items: center; }
+  .item .ph .shape i { display: block; background: var(--c); box-shadow: inset -14px -10px 30px rgba(0,0,0,.25), inset 8px 8px 20px rgba(255,255,255,.25); }
+  .item .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .item h3 { font-size: 22px; font-weight: 400; }
+  .item .price { font-weight: 500; }
+  .item .meta { color: var(--muted); font-size: 14px; }
+  .item button { justify-self: start; }
+  .item .sold { color: var(--clay); font-weight: 500; font-size: 14px; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr 1fr; } }
+
+  .atelier { background: var(--card); }
+  .atelier .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 6vw; align-items: center; }
+  .atelier img { border-radius: 20px; aspect-ratio: 4/5; object-fit: cover; width: 100%; }
+  .steps { list-style: none; display: grid; gap: 22px; margin-top: 30px; counter-reset: s; }
+  .steps li { display: grid; grid-template-columns: 50px 1fr; gap: 14px; }
+  .steps li::before { counter-increment: s; content: "0" counter(s); font: 300 30px var(--serif); color: var(--clay); }
+  .steps b { display: block; font-weight: 500; }
+  .steps span { color: var(--muted); }
+  @media (max-width: 860px) { .atelier .wrap { grid-template-columns: 1fr; } }
+
+  .cours { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .cours article { border: 1px solid var(--line); border-radius: 18px; padding: 28px; display: grid; gap: 12px; }
+  .cours h3 { font-size: 28px; }
+  .cours p { color: var(--muted); }
+  .cours .row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+  @media (max-width: 860px) { .cours { grid-template-columns: 1fr; } }
+  footer { border-top: 1px solid var(--line); padding: 40px 0; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 92vw); background: var(--bg); box-shadow: -20px 0 60px rgba(0,0,0,.15); transform: translateX(105%); transition: transform .6s cubic-bezier(.16,1,.3,1); z-index: 50; padding: 28px; display: flex; flex-direction: column; gap: 18px; }
+  .drawer.is-open { transform: none; }
+  .drawer h3 { font-size: 30px; }
+  .drawer ul { list-style: none; display: grid; gap: 12px; flex: 1; overflow: auto; }
+  .drawer li { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .drawer .sum { display: flex; justify-content: space-between; font-weight: 500; font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="concept-bar"><a class="cb-back" href="../index.html">← Retour au studio</a><span>Site concept fictif imaginé par Studio Nuit</span><a class="cb-cta" href="../site.html#contact">Je veux un site comme ça</a></div>
+<header><div class="wrap">
+  <a class="logo" href="#">Atelier Brume</a>
+  <nav><a href="#boutique">Boutique</a><a href="#atelier">L'atelier</a><a href="#cours">Cours</a></nav>
+  <button class="cart btn--ghost" style="border:0;background:none;font:inherit;color:inherit;cursor:pointer" aria-label="Ouvrir le panier">Panier <b class="js-count">0</b></button>
+</div></header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <span class="tag" style="background:var(--card)">Fournée d'hiver — 18 pièces</span>
+      <h1 style="margin-top:20px">Façonné à la main, <em>cuit lentement.</em></h1>
+      <p>Bols, tasses et vases tournés dans mon atelier de la Drôme. Chaque pièce est unique : quand elle est partie, elle ne revient pas.</p>
+      <a class="btn" href="#boutique">Voir la fournée</a>
+    </div>
+    <div class="imgs"><img src="../assets/img/brume.jpg" alt="Tasses en grès émaillé" /><div><img src="../assets/img/brume-vase.jpg" alt="Vase blanc sur socle" /><img src="../assets/img/brume-vases.jpg" alt="Petits vases en grès" /></div></div>
+  </div>
+  <div class="band" aria-hidden="true"><span>Grès émaillé · Cuisson à 1 280 °C · Pièces uniques · Expédition soignée · Grès émaillé · Cuisson à 1 280 °C · Pièces uniques · Expédition soignée · </span></div>
+
+  <section id="boutique"><div class="wrap">
+    <div class="head"><h2>La fournée</h2><div class="filters"><button aria-pressed="true" data-f="all">Tout</button><button aria-pressed="false" data-f="tasse">Tasses</button><button aria-pressed="false" data-f="bol">Bols</button><button aria-pressed="false" data-f="vase">Vases</button></div></div>
+    <div class="grid">
+      <article class="item" data-cat="tasse"><div class="ph"><img src="../assets/img/brume.jpg" alt="" /><span class="tag">Pièce unique</span></div><div class="row"><h3>Tasse Écume</h3><span class="price">34 €</span></div><p class="meta">Grès moucheté · 25 cl</p><button class="btn btn--ghost js-add" data-name="Tasse Écume" data-price="34">Ajouter</button></article>
+      <article class="item" data-cat="vase"><div class="ph"><img src="../assets/img/brume-vase.jpg" alt="" /><span class="tag">Pièce unique</span></div><div class="row"><h3>Vase Arche</h3><span class="price">92 €</span></div><p class="meta">Émail lait · 32 cm</p><button class="btn btn--ghost js-add" data-name="Vase Arche" data-price="92">Ajouter</button></article>
+      <article class="item" data-cat="bol"><div class="ph"><img src="../assets/img/brume-plats.jpg" alt="" /><span class="tag">Série de 4</span></div><div class="row"><h3>Assiettes Galet</h3><span class="price">120 €</span></div><p class="meta">Émail bleu brume · Ø 24 cm</p><button class="btn btn--ghost js-add" data-name="Assiettes Galet" data-price="120">Ajouter</button></article>
+      <article class="item" data-cat="vase"><div class="ph"><img src="../assets/img/brume-vases.jpg" alt="" /><span class="tag">Trio</span></div><div class="row"><h3>Soliflores</h3><span class="price">68 €</span></div><p class="meta">Grès brut · 12 à 18 cm</p><button class="btn btn--ghost js-add" data-name="Soliflores" data-price="68">Ajouter</button></article>
+      <article class="item" data-cat="bol"><div class="ph"><div class="shape"><i style="--c:#b9876a;width:62%;height:34%;border-radius:8% 8% 50% 50%"></i></div><span class="tag">Pièce unique</span></div><div class="row"><h3>Bol Sable</h3><span class="price">48 €</span></div><p class="meta">Émail miel · Ø 15 cm</p><button class="btn btn--ghost js-add" data-name="Bol Sable" data-price="48">Ajouter</button></article>
+      <article class="item" data-cat="tasse"><div class="ph"><div class="shape"><i style="--c:#7f9997;width:38%;height:40%;border-radius:10% 10% 22% 22%"></i></div><span class="tag">Pièce unique</span></div><div class="row"><h3>Tasse Lichen</h3><span class="price">36 €</span></div><p class="meta">Émail céladon · 20 cl</p><button class="btn btn--ghost js-add" data-name="Tasse Lichen" data-price="36">Ajouter</button></article>
+      <article class="item" data-cat="vase"><div class="ph"><div class="shape"><i style="--c:#3f3a36;width:30%;height:66%;border-radius:40% 40% 14% 14% / 30% 30% 10% 10%"></i></div><span class="tag" style="background:var(--clay);color:#fff">Dernière</span></div><div class="row"><h3>Vase Nuit</h3><span class="price">110 €</span></div><p class="meta">Émail tenmoku · 28 cm</p><button class="btn btn--ghost js-add" data-name="Vase Nuit" data-price="110">Ajouter</button></article>
+      <article class="item" data-cat="bol"><div class="ph"><div class="shape"><i style="--c:#d8cdbd;width:70%;height:24%;border-radius:4% 4% 50% 50%"></i></div></div><div class="row"><h3>Coupe Lune</h3><span class="price">58 €</span></div><p class="meta">Émail lait · Ø 22 cm</p><p class="sold">Épuisée — prochaine fournée en mars</p></article>
+    </div>
+  </div></section>
+
+  <section class="atelier" id="atelier"><div class="wrap">
+    <img src="../assets/img/brume-plats.jpg" alt="Assiettes en grès empilées à l'atelier" />
+    <div><p class="tag">L'atelier</p><h2 style="font-size:clamp(38px,4.4vw,64px);margin-top:16px">Trois semaines pour <em>une tasse</em></h2>
+      <ol class="steps"><li><div><b>Tournage</b><span>La terre est centrée et montée au tour, puis séchée lentement.</span></div></li>
+        <li><div><b>Première cuisson</b><span>Un biscuit à 980 °C pour durcir la pièce avant l'émail.</span></div></li>
+        <li><div><b>Émaillage</b><span>Des émaux préparés à l'atelier, appliqués au trempé.</span></div></li>
+        <li><div><b>Grand feu</b><span>Une cuisson à 1 280 °C qui fait naître les mouchetures.</span></div></li></ol></div>
+  </div></section>
+
+  <section id="cours"><div class="wrap">
+    <div class="head"><h2>Venir tourner</h2><p style="color:var(--muted);max-width:26em">Des cours en petit groupe, terre et cuissons comprises. Vous repartez avec vos pièces.</p></div>
+    <div class="cours">
+      <article><span class="tag" style="background:var(--card)">Débutant</span><h3>Initiation</h3><p>3 heures pour découvrir le tour et façonner deux bols.</p><div class="row"><b>75 €</b><button class="btn btn--ghost js-add" data-name="Cours initiation" data-price="75">Réserver</button></div></article>
+      <article><span class="tag" style="background:var(--card)">4 séances</span><h3>Cycle tour</h3><p>Centrage, tournasage, anses : de quoi faire votre propre service.</p><div class="row"><b>260 €</b><button class="btn btn--ghost js-add" data-name="Cycle tour" data-price="260">Réserver</button></div></article>
+      <article><span class="tag" style="background:var(--card)">Duo</span><h3>Atelier à deux</h3><p>Une soirée pour deux, émaillage et goûter compris.</p><div class="row"><b>140 €</b><button class="btn btn--ghost js-add" data-name="Atelier à deux" data-price="140">Réserver</button></div></article>
+    </div>
+  </div></section>
+</main>
+<footer><div class="wrap"><span>© Atelier Brume — Marque fictive. Concept de site réalisé par Studio Nuit. Photos : Unsplash.</span><span>Livraison · Retours · Contact</span></div></footer>
+
+<aside class="drawer" aria-label="Panier"><div style="display:flex;justify-content:space-between;align-items:center"><h3>Votre panier</h3><button class="btn btn--ghost js-close" style="height:38px">Fermer</button></div>
+  <ul class="js-lines"><li style="color:var(--muted);border:0">Votre panier est vide.</li></ul>
+  <div class="sum"><span>Total</span><span class="js-sum">0 €</span></div><button class="btn js-pay">Commander</button></aside>
+<script src="concept.js"></script>
+<script>
+  const cart = [];
+  const drawer = document.querySelector('.drawer');
+  const render = () => {
+    const ul = document.querySelector('.js-lines'); ul.innerHTML = '';
+    if (!cart.length) ul.innerHTML = '<li style="color:var(--muted);border:0">Votre panier est vide.</li>';
+    cart.forEach((c) => { const li = document.createElement('li'); li.append(Object.assign(document.createElement('span'), { textContent: c.name }), Object.assign(document.createElement('b'), { textContent: c.price + ' €' })); ul.appendChild(li); });
+    document.querySelector('.js-sum').textContent = cart.reduce((s, c) => s + c.price, 0) + ' €';
+    const b = document.querySelector('.js-count'); b.textContent = cart.length; b.classList.add('bump'); setTimeout(() => b.classList.remove('bump'), 300);
+  };
+  document.querySelectorAll('.js-add').forEach((btn) => btn.addEventListener('click', () => { cart.push({ name: btn.dataset.name, price: +btn.dataset.price }); render(); drawer.classList.add('is-open'); }));
+  document.querySelector('.cart').addEventListener('click', () => drawer.classList.add('is-open'));
+  document.querySelector('.js-close').addEventListener('click', () => drawer.classList.remove('is-open'));
+  document.querySelector('.js-pay').addEventListener('click', () => conceptToast(cart.length ? 'Paiement sécurisé (démo)' : 'Ajoutez une pièce d\'abord'));
+  document.querySelectorAll('.filters button').forEach((f) => f.addEventListener('click', () => {
+    document.querySelectorAll('.filters button').forEach((x) => x.setAttribute('aria-pressed', x === f));
+    document.querySelectorAll('.item').forEach((it) => (it.hidden = f.dataset.f !== 'all' && it.dataset.cat !== f.dataset.f));
+  }));
+</script>
+</body>
+</html>

@@ -326,3 +326,20 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .dock { padding: 4px; }
 .dock button { height: 38px; font-size: 14px; }
 .dock i { box-shadow: none; }
+
+/* ---------- Sites concepts affichés dans l'île ---------- */
+.panel--site .panel__scroll { overflow: hidden; }
+.pp-frame { position: absolute; inset: 0; background: #fff; }
+.pp-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.panel--site .panel__back { top: auto; bottom: calc(var(--safe-b) + 16px); }
+.pp-tools { position: absolute; right: calc(var(--safe-r) + 16px); bottom: calc(var(--safe-b) + 16px); display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 220px); }
+.pp-tool { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 999px; background: rgba(8,8,13,.82); color: #f2f0ea; border: 1px solid rgba(242,240,234,.2); font: 500 14px var(--sans); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); cursor: pointer; }
+.pp-tool:hover { background: #f2f0ea; color: #08080d; }
+.pp-tool--cta { background: #f2f0ea; color: #08080d; }
+.pp-about { position: absolute; right: calc(var(--safe-r) + 16px); bottom: calc(var(--safe-b) + 72px); width: min(420px, calc(100% - 32px)); max-height: 70%; overflow: auto; padding: 24px; border-radius: 20px; background: rgba(8,8,13,.92); color: #f2f0ea; display: grid; gap: 12px; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.pp-about[hidden] { display: none; }
+.pp-about h2 { font-weight: 600; font-size: 30px; letter-spacing: -.03em; }
+.pp-about p { color: rgba(242,240,234,.78); font-size: 15px; }
+.pp-about ul { list-style: none; display: grid; gap: 6px; font-size: 15px; }
+.pp-about li::before { content: "✓  "; color: var(--accent); }
+@media (max-width: 680px) { .pp-tools { max-width: 100%; left: 16px; bottom: calc(var(--safe-b) + 68px); justify-content: flex-start; } .pp-tools .pp-tool { height: 38px; font-size: 13px; } }

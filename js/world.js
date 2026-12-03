@@ -1410,32 +1410,24 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const pages = {
   project(p) {
     const i = PROJECTS.indexOf(p), next = PROJECTS[(i + 1) % PROJECTS.length];
-    const logoStyle = { serif: 'font-family:var(--serif);font-style:italic;font-weight:400', mono: 'font-family:var(--mono);letter-spacing:.08em;font-weight:500;font-size:.7em', sans: '', wide: 'font-weight:300;letter-spacing:.08em;text-transform:uppercase;font-size:.6em' }[p.logo] || '';
     return `
-      <article>
-        <header class="pp-hero">
-          <img src="${esc(p.img)}" alt="" />
-          <nav class="pp-site" aria-hidden="true">${p.nav.map((n) => `<span>${esc(n)}</span>`).join('')}</nav>
-          <div class="pp-hero__txt">
-            <p class="mono" style="color:${esc(p.color)}">Projet ${String(i + 1).padStart(2, '0')} · Concept ${new Date().getFullYear()}</p>
-            <h1 class="pp-logo"><span style="${logoStyle}">${esc(p.name)}</span></h1>
-            <div class="pp-tags"><span>${esc(p.kicker)}</span><span>${esc(p.sub)}</span></div>
-          </div>
-        </header>
-        <div class="p-wrap" style="padding-top:clamp(40px,6vw,80px)">
-          <p class="p-title" style="font-size:clamp(30px,3.6vw,56px);max-width:22ch">${esc(p.lead)}</p>
-          <div class="p-grid">
-            <div class="p-card"><p class="mono">Le défi</p><h3>${esc(p.defi)}</h3></div>
-            <div class="p-card"><p class="mono">L'idée</p><h3>${esc(p.idee)}</h3></div>
-            <div class="p-card"><p class="mono">Ce que fait le site</p><ul>${p.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
-          </div>
-          <div class="p-actions"><button class="btn" data-go="contact">Je veux un site comme ça <b>↗</b></button><button class="btn btn--ghost" data-go="offres">Voir les offres</button></div>
-          <nav class="pp-nav">
-            <p class="muted" style="color:var(--muted)">Projet fictif réalisé pour présenter le savoir-faire du studio.</p>
-            <button class="pp-next" data-go="${esc(next.id)}"><span class="mono" style="color:var(--muted)">Projet suivant →</span><b>${esc(next.name)}</b></button>
-          </nav>
+      <div class="pp-frame">
+        <iframe src="projets/${esc(p.id)}.html?embed" title="Site ${esc(p.name)}" loading="eager"></iframe>
+        <div class="pp-tools">
+          <button class="pp-tool js-about" type="button">Le concept</button>
+          <button class="pp-tool" type="button" data-go="${esc(next.id)}">Projet suivant : ${esc(next.name)} →</button>
+          <button class="pp-tool pp-tool--cta" type="button" data-go="contact">Je veux un site comme ça ↗</button>
         </div>
-      </article>`;
+        <aside class="pp-about" hidden>
+          <p class="mono" style="color:${esc(p.color)}">Projet ${String(i + 1).padStart(2, '0')} · ${esc(p.kicker)} · concept fictif</p>
+          <h2>${esc(p.name)}</h2>
+          <p>${esc(p.lead)}</p>
+          <p><b>Le défi.</b> ${esc(p.defi)}</p>
+          <p><b>L'idée.</b> ${esc(p.idee)}</p>
+          <ul>${p.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+          <a class="pp-tool" href="projets/${esc(p.id)}.html" target="_blank" rel="noopener">Ouvrir le site dans un nouvel onglet ↗</a>
+        </aside>
+      </div>`;
   },
   about() {
     return `
@@ -1523,6 +1515,9 @@ const renderPage = (place) => {
     } });
     sound.whoosh(true);
   }));
+  const about = $('.js-about', content);
+  if (about) about.addEventListener('click', () => { const a = $('.pp-about', content); a.hidden = !a.hidden; about.textContent = a.hidden ? 'Le concept' : 'Fermer'; });
+  panel.classList.toggle('panel--site', place.type === 'project');
   const form = $('form', content);
   if (form) form.addEventListener('submit', (e) => {
     e.preventDefault();

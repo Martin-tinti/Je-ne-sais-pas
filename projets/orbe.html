@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Orbe — L'épargne qui pousse toute seule</title>
+<meta name="description" content="Orbe, l'application d'épargne automatique. Concept de site." />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="concept.css" />
+<style>
+  :root { --bg: #ffffff; --soft: #f3f6fb; --navy: #0a1230; --blue: #3d5dff; --green: #18c37e; --muted: #5d6680; --line: #e3e8f2; --sans: "Manrope", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--navy); font: 500 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; max-width: 100%; }
+  .wrap { width: min(1200px, 100% - 2 * max(16px, 3vw)); margin: 0 auto; }
+  h1, h2, h3 { font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 24px; border-radius: 14px; background: var(--blue); color: #fff; font: 700 16px var(--sans); border: 0; cursor: pointer; transition: transform .3s, box-shadow .3s; box-shadow: 0 10px 30px -10px rgba(61,93,255,.6); }
+  .btn:hover { transform: translateY(-2px); }
+  .btn--light { background: var(--soft); color: var(--navy); box-shadow: none; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--soft); font-size: 14px; font-weight: 600; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 76px; }
+  .logo { display: flex; align-items: center; gap: 10px; font: 800 24px var(--sans); letter-spacing: -.04em; }
+  .logo i { width: 28px; height: 28px; border-radius: 50%; background: conic-gradient(var(--blue) 0 50%, var(--navy) 0); }
+  header nav { display: flex; gap: 30px; font-weight: 600; color: var(--muted); }
+  header nav a:hover { color: var(--navy); }
+  @media (max-width: 860px) { header nav { display: none; } }
+
+  .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 50px; align-items: center; padding: 40px 0 100px; }
+  .hero h1 { font-size: clamp(48px, 6.8vw, 96px); margin: 22px 0; }
+  .hero h1 span { background: linear-gradient(90deg, var(--blue), #8aa0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { font-size: 20px; color: var(--muted); max-width: 28em; }
+  .hero .actions { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+  .hero .trust { display: flex; gap: 22px; margin-top: 30px; color: var(--muted); font-size: 14px; flex-wrap: wrap; }
+  .phone { justify-self: center; width: 300px; aspect-ratio: 9/19; border-radius: 44px; background: var(--navy); padding: 12px; box-shadow: 0 60px 100px -40px rgba(10,18,48,.55); position: relative; }
+  .screen { height: 100%; border-radius: 34px; background: linear-gradient(180deg, #f6f8ff, #fff 40%); padding: 26px 20px; display: grid; align-content: start; gap: 16px; overflow: hidden; }
+  .screen small { color: var(--muted); font-size: 12px; }
+  .screen .bal { font: 800 38px var(--sans); letter-spacing: -.04em; }
+  .screen .up { color: var(--green); font-weight: 700; font-size: 13px; }
+  .bars { display: flex; align-items: end; gap: 6px; height: 120px; }
+  .bars i { flex: 1; border-radius: 6px 6px 2px 2px; background: linear-gradient(var(--blue), #a9b8ff); height: var(--h); animation: grow 1.2s cubic-bezier(.16,1,.3,1) both; }
+  @keyframes grow { from { height: 0; } }
+  .goal { background: var(--soft); border-radius: 16px; padding: 14px; display: grid; gap: 8px; font-size: 13px; }
+  .goal .track { height: 8px; border-radius: 99px; background: #dde3f2; overflow: hidden; }
+  .goal .track i { display: block; height: 100%; width: 68%; background: var(--green); border-radius: inherit; }
+  .float { position: absolute; left: -90px; bottom: 90px; background: #fff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 20px 50px -20px rgba(10,18,48,.4); font-size: 13px; display: grid; gap: 2px; animation: bob 4s ease-in-out infinite; }
+  .float b { font-size: 16px; color: var(--green); }
+  @keyframes bob { 50% { transform: translateY(-10px); } }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .float { left: -20px; } }
+
+  section { padding: clamp(70px, 9vw, 120px) 0; }
+  .center { text-align: center; display: grid; justify-items: center; gap: 14px; margin-bottom: 50px; }
+  .center h2 { font-size: clamp(38px, 4.8vw, 64px); max-width: 16ch; }
+  .center p { color: var(--muted); max-width: 32em; }
+
+  .sim { background: var(--navy); color: #fff; border-radius: 32px; padding: clamp(28px, 5vw, 64px); display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: center; }
+  .sim h2 { font-size: clamp(36px, 4vw, 56px); }
+  .sim p { color: #a9b2d0; margin-top: 14px; }
+  .field { display: grid; gap: 10px; margin-top: 26px; }
+  .field label { display: flex; justify-content: space-between; font-weight: 600; }
+  .field input { accent-color: #8aa0ff; width: 100%; }
+  .result { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 24px; padding: 30px; display: grid; gap: 18px; }
+  .result .big { font: 800 clamp(48px, 5vw, 72px) var(--sans); letter-spacing: -.04em; }
+  .result .split { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.1); }
+  .result .split i:first-child { background: #8aa0ff; } .result .split i:last-child { background: var(--green); }
+  .result .legend { display: flex; justify-content: space-between; color: #a9b2d0; font-size: 14px; }
+  @media (max-width: 900px) { .sim { grid-template-columns: 1fr; } }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .features article { background: var(--soft); border-radius: 24px; padding: 30px; display: grid; gap: 12px; align-content: start; }
+  .features .ico { width: 48px; height: 48px; border-radius: 14px; background: #fff; display: grid; place-items: center; font-size: 22px; }
+  .features h3 { font-size: 22px; letter-spacing: -.02em; }
+  .features p { color: var(--muted); }
+  .features .wide { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
+  .features .wide img { border-radius: 18px; aspect-ratio: 4/3; object-fit: cover; width: 100%; }
+  @media (max-width: 900px) { .features { grid-template-columns: 1fr; } .features .wide { grid-column: auto; grid-template-columns: 1fr; } }
+
+  .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 860px; margin: 0 auto; }
+  .plan { border: 1.5px solid var(--line); border-radius: 26px; padding: 32px; display: grid; gap: 14px; }
+  .plan--pro { border-color: var(--blue); box-shadow: 0 30px 60px -30px rgba(61,93,255,.5); }
+  .plan .price { font: 800 48px var(--sans); letter-spacing: -.04em; }
+  .plan .price small { font-size: 16px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+  .plan ul { list-style: none; display: grid; gap: 10px; color: var(--muted); margin-bottom: 10px; }
+  .plan li::before { content: "✓  "; color: var(--green); font-weight: 800; }
+  @media (max-width: 760px) { .plans { grid-template-columns: 1fr; } }
+  footer { border-top: 1px solid var(--line); padding: 40px 0; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="concept-bar"><a class="cb-back" href="../index.html">← Retour au studio</a><span>Site concept fictif imaginé par Studio Nuit</span><a class="cb-cta" href="../site.html#contact">Je veux un site comme ça</a></div>
+<header><div class="wrap">
+  <a class="logo" href="#"><i></i>orbe</a>
+  <nav><a href="#simulateur">Simulateur</a><a href="#fonctions">Fonctions</a><a href="#tarifs">Tarifs</a><a href="#securite">Sécurité</a></nav>
+  <a class="btn" href="#tarifs" style="height:44px">Ouvrir un compte</a>
+</div></header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <span class="pill"><i></i>Livret à 3,5 % — sans frais, sans blocage</span>
+      <h1>Votre argent, <span>en orbite.</span></h1>
+      <p>Orbe met de côté quelques euros à chaque paiement, les place sur un livret rémunéré et vous montre votre épargne grandir, jour après jour.</p>
+      <div class="actions"><a class="btn" href="#tarifs">Commencer en 3 minutes</a><a class="btn btn--light" href="#simulateur">Simuler mon épargne</a></div>
+      <div class="trust"><span>🔒 Agréé établissement de paiement</span><span>🇫🇷 Fonds garantis jusqu'à 100 000 €</span></div>
+    </div>
+    <div class="phone"><div class="screen">
+      <small>Épargne totale</small><div class="bal js-bal">4 820,40 €</div><span class="up">+ 312 € ce mois-ci</span>
+      <div class="bars"><i style="--h:30%"></i><i style="--h:42%"></i><i style="--h:38%"></i><i style="--h:55%"></i><i style="--h:61%"></i><i style="--h:58%"></i><i style="--h:74%"></i><i style="--h:88%"></i></div>
+      <div class="goal"><div style="display:flex;justify-content:space-between"><b>Voyage au Japon</b><span>68 %</span></div><div class="track"><i></i></div><small>2 720 € / 4 000 €</small></div>
+      <div class="goal"><div style="display:flex;justify-content:space-between"><b>Arrondis automatiques</b><span>Actif</span></div><small>Café 3,40 € → 0,60 € épargnés</small></div>
+    </div><div class="float"><span>Arrondi du jour</span><b>+ 2,35 €</b></div></div>
+  </div>
+
+  <section id="simulateur" style="padding-top:0"><div class="wrap"><div class="sim">
+    <div><h2>Combien aurez-vous dans un an ?</h2><p>Bougez les curseurs. Le calcul inclut les intérêts à 3,5 % par an.</p>
+      <div class="field"><label>Arrondis par mois <span class="js-a">25 €</span></label><input type="range" min="5" max="80" value="25" class="js-ra" aria-label="Arrondis par mois" /></div>
+      <div class="field"><label>Virement automatique <span class="js-v">100 €</span></label><input type="range" min="0" max="800" step="10" value="100" class="js-rv" aria-label="Virement automatique mensuel" /></div>
+    </div>
+    <div class="result"><span style="color:#a9b2d0">Dans 12 mois</span><div class="big js-total">1 532 €</div>
+      <div class="split"><i class="js-s1" style="width:97%"></i><i class="js-s2" style="width:3%"></i></div>
+      <div class="legend"><span>Versements : <b class="js-dep">1 500 €</b></span><span>Intérêts : <b class="js-int">32 €</b></span></div></div>
+  </div></div></section>
+
+  <section id="fonctions" style="background:#fff;padding-top:0"><div class="wrap">
+    <div class="center"><span class="pill"><i></i>Fonctions</span><h2>Épargner sans y penser</h2><p>Tout est automatique. Vous gardez la main à chaque instant.</p></div>
+    <div class="features">
+      <article class="wide"><div style="display:grid;gap:12px"><div class="ico">◐</div><h3>Les arrondis</h3><p>Chaque paiement par carte est arrondi à l'euro supérieur. La différence part sur votre livret, sans que vous la sentiez.</p></div><img src="../assets/img/orbe-carte.jpg" alt="Paiement par carte depuis un ordinateur" /></article>
+      <article><div class="ico">🎯</div><h3>Des objectifs</h3><p>Un voyage, un apport, un coussin de sécurité : Orbe répartit votre épargne et vous dit quand vous y serez.</p></article>
+      <article><div class="ico">⏸</div><h3>Pause en un geste</h3><p>Mois serré ? Mettez l'épargne en pause, retirez en 24 h, sans frais ni justificatif.</p></article>
+      <article><div class="ico">📈</div><h3>Des intérêts chaque mois</h3><p>Votre livret rapporte 3,5 % par an, versés tous les mois.</p></article>
+      <article id="securite"><div class="ico">🔒</div><h3>Sécurité bancaire</h3><p>Fonds cantonnés chez notre banque partenaire, authentification forte, aucune donnée revendue.</p></article>
+    </div>
+  </div></section>
+
+  <section id="tarifs" style="background:var(--soft)"><div class="wrap">
+    <div class="center"><h2>Gratuit pour commencer</h2><p>Sans engagement, résiliable en un clic.</p></div>
+    <div class="plans">
+      <article class="plan"><h3>Essentiel</h3><p class="price">0 € <small>/ mois</small></p><ul><li>Arrondis automatiques</li><li>1 objectif d'épargne</li><li>Livret à 3 %</li></ul><button class="btn btn--light js-open">Ouvrir un compte</button></article>
+      <article class="plan plan--pro"><h3>Orbe+</h3><p class="price">4,99 € <small>/ mois</small></p><ul><li>Arrondis ×2, ×5 ou ×10</li><li>Objectifs illimités</li><li>Livret à 3,5 %</li><li>Conseiller par chat</li></ul><button class="btn js-open">Essayer 30 jours</button></article>
+    </div>
+  </div></section>
+</main>
+<footer><div class="wrap"><span>© Orbe — Marque fictive. Concept de site réalisé par Studio Nuit. Photos : Unsplash.</span><span>Taux et conditions donnés à titre d'exemple.</span></div></footer>
+<script src="concept.js"></script>
+<script>
+  const ra = document.querySelector('.js-ra'), rv = document.querySelector('.js-rv');
+  const eur = (n) => Math.round(n).toLocaleString('fr-FR') + ' €';
+  const sim = () => {
+    const m = +ra.value + +rv.value; let bal = 0;
+    for (let i = 0; i < 12; i++) bal = (bal + m) * (1 + 0.035 / 12);
+    const dep = m * 12, it = bal - dep;
+    document.querySelector('.js-a').textContent = eur(+ra.value); document.querySelector('.js-v').textContent = eur(+rv.value);
+    document.querySelector('.js-total').textContent = eur(bal); document.querySelector('.js-dep').textContent = eur(dep); document.querySelector('.js-int').textContent = eur(it);
+    const p = bal ? (dep / bal) * 100 : 100; document.querySelector('.js-s1').style.width = p + '%'; document.querySelector('.js-s2').style.width = (100 - p) + '%';
+  };
+  ra.addEventListener('input', sim); rv.addEventListener('input', sim); sim();
+  document.querySelectorAll('.js-open').forEach((b) => b.addEventListener('click', () => conceptToast('Inscription (démo) : bienvenue chez Orbe !')));
+  let v = 4820.40; setInterval(() => { v += Math.random() * 0.9; document.querySelector('.js-bal').textContent = v.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }, 2500);
+</script>
+</body>
+</html>

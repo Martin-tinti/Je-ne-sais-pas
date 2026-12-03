@@ -9,6 +9,9 @@ Site d'un studio de création web en deux versions :
   s'éveillent à son approche. Les projets sont des arches de pierre où l'image flotte comme un voile ;
   les traverser en roulant (ou appuyer sur « Entrer ») ouvre un vortex vers leur page. Chaque lieu est
   entouré d'un cercle de fées.
+- **`projets/` — six sites concepts complets** (Noctis, Volta, Atelier Brume, Orbe, Maison Lumen, Ardoise),
+  chacun avec sa propre identité et des fonctions qui marchent (panier, configurateur, simulateurs,
+  réservation). Ils s'ouvrent depuis l'île et depuis la version classique.
 - **`site.html` — la version classique** : tout le site sur une page, avec shaders sur les photos.
 
 ## Voir le site en local
@@ -53,6 +56,11 @@ commercial, selon la [licence Unsplash](https://unsplash.com/license) :
 | lumen.jpg | https://images.unsplash.com/photo-1566073771259-6a8506099945 |
 | ardoise.jpg | https://images.unsplash.com/photo-1517248135467-4c7edcad34c4 |
 | forme.jpg | https://images.unsplash.com/photo-1600585154340-be6161a56a0c |
+| brume-plats.jpg | https://images.unsplash.com/photo-1578749556568-bc2c40e68b61 |
+| brume-vases.jpg | https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261 |
+| orbe-carte.jpg | https://images.unsplash.com/photo-1563013544-824ae1b704d3 |
+| orbe-ecran.jpg | https://images.unsplash.com/photo-1551288049-bebda4e38f71 |
+| ardoise-cafe.jpg | https://images.unsplash.com/photo-1495474472287-4d71bcdd2085 |
 
 ## Crédits 3D
 

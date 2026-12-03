@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ardoise — Restaurant de quartier</title>
+<meta name="description" content="Ardoise, restaurant de quartier. Une carte courte qui change chaque semaine. Concept de site." />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Caveat:wght@500;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="concept.css" />
+<style>
+  :root { --bg: #f2ece2; --slate: #23272a; --chalk: #f1efe8; --tomato: #d9542b; --ink: #1b1d1f; --muted: #6f6a62; --line: rgba(27,29,31,.14);
+    --serif: "DM Serif Display", Georgia, serif; --hand: "Caveat", cursive; --sans: "Work Sans", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; max-width: 100%; }
+  .wrap { width: min(1200px, 100% - 2 * max(16px, 3vw)); margin: 0 auto; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 400; line-height: 1; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; height: 52px; padding: 0 26px; border-radius: 999px; background: var(--tomato); color: #fff; font: 600 16px var(--sans); border: 0; cursor: pointer; transition: transform .3s; }
+  .btn:hover { transform: rotate(-2deg) scale(1.03); }
+
+  header { position: absolute; z-index: 5; left: 0; right: 0; color: #fff; }
+  header .wrap { display: flex; justify-content: space-between; align-items: center; height: 84px; }
+  .logo { font: italic 400 34px var(--serif); }
+  header nav { display: flex; gap: 26px; font-weight: 500; }
+  @media (max-width: 760px) { header nav a:not(.btn) { display: none; } }
+
+  .hero { position: relative; height: min(88vh, 820px); min-height: 560px; color: #fff; display: grid; align-items: end; }
+  .hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.75), rgba(0,0,0,.1) 60%, rgba(0,0,0,.4)); }
+  .hero .wrap { position: relative; z-index: 2; padding-bottom: 70px; display: grid; gap: 18px; }
+  .hero h1 { font-size: clamp(60px, 10vw, 160px); }
+  .hero h1 em { color: #ffb38f; }
+  .hero .hand { font: 700 30px var(--hand); color: #ffd7c2; transform: rotate(-3deg); width: fit-content; }
+  .hero .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .open { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.15); backdrop-filter: blur(8px); font-weight: 500; }
+  .open i { width: 9px; height: 9px; border-radius: 50%; background: #67e08a; }
+
+  section { padding: clamp(70px, 9vw, 120px) 0; }
+  .board { background: var(--slate); color: var(--chalk); border-radius: 10px; padding: clamp(28px, 5vw, 64px); box-shadow: inset 0 0 0 14px #5a3d28, inset 0 0 0 16px #2f2019, 0 40px 80px -40px rgba(0,0,0,.6);
+    background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px); background-size: 6px 6px; }
+  .board .top { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; flex-wrap: wrap; border-bottom: 2px dashed rgba(241,239,232,.3); padding-bottom: 20px; margin-bottom: 26px; }
+  .board h2 { font: 700 clamp(44px, 6vw, 84px) var(--hand); }
+  .board .week { font: 500 26px var(--hand); opacity: .8; }
+  .board .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+  .board h3 { font: 700 34px var(--hand); color: #ffb38f; margin-bottom: 12px; }
+  .dish { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; margin-bottom: 18px; font-family: var(--hand); font-size: 25px; line-height: 1.15; }
+  .dish small { grid-column: 1; font-size: 19px; opacity: .7; }
+  .dish b { font-weight: 700; }
+  .board .formula { margin-top: 26px; border-top: 2px dashed rgba(241,239,232,.3); padding-top: 20px; font: 700 28px var(--hand); text-align: center; }
+  @media (max-width: 860px) { .board .cols { grid-template-columns: 1fr; gap: 10px; } }
+
+  .resa { display: grid; grid-template-columns: 1fr 1.1fr; gap: 6vw; align-items: start; }
+  .resa h2 { font-size: clamp(44px, 5vw, 76px); }
+  .resa h2 em { color: var(--tomato); }
+  .resa p { color: var(--muted); margin-top: 16px; }
+  .widget { background: #fff; border-radius: 22px; padding: 28px; display: grid; gap: 18px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.25); }
+  .widget .lbl { font-weight: 600; font-size: 14px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chips button { padding: 10px 16px; border-radius: 999px; border: 1.5px solid var(--line); background: none; font: 500 15px var(--sans); cursor: pointer; }
+  .chips button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chips button:disabled { opacity: .35; text-decoration: line-through; cursor: not-allowed; }
+  .widget input { height: 50px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 14px; font: 400 16px var(--sans); }
+  .confirm { display: none; padding: 16px; border-radius: 14px; background: #edf8ef; font-weight: 500; }
+  .confirm.is-on { display: block; }
+  @media (max-width: 860px) { .resa { grid-template-columns: 1fr; } }
+
+  .infos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .infos div { border-top: 2px solid var(--ink); padding-top: 18px; }
+  .infos h3 { font-size: 30px; margin-bottom: 8px; }
+  .infos p { color: var(--muted); }
+  .events { display: grid; grid-template-columns: 1fr 1fr; gap: 0; background: var(--ink); color: var(--bg); border-radius: 22px; overflow: hidden; }
+  .events img { width: 100%; height: 100%; object-fit: cover; min-height: 320px; }
+  .events div { padding: clamp(28px, 4vw, 56px); display: grid; gap: 16px; align-content: center; }
+  .events h2 { font-size: clamp(36px, 4vw, 56px); }
+  @media (max-width: 860px) { .infos, .events { grid-template-columns: 1fr; } }
+  footer { padding: 40px 0; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="concept-bar"><a class="cb-back" href="../index.html">← Retour au studio</a><span>Site concept fictif imaginé par Studio Nuit</span><a class="cb-cta" href="../site.html#contact">Je veux un site comme ça</a></div>
+<div style="position:relative">
+<header><div class="wrap"><a class="logo" href="#">Ardoise</a><nav><a href="#carte">La carte</a><a href="#infos">Infos</a><a href="#evenements">Privatiser</a><a class="btn" href="#reserver" style="height:42px">Réserver</a></nav></div></header>
+<main>
+  <section class="hero" style="padding:0">
+    <img src="../assets/img/ardoise.jpg" alt="Salle du restaurant Ardoise" />
+    <div class="wrap">
+      <p class="hand">la carte change chaque mardi !</p>
+      <h1>Bistrot <em>du coin</em>,<br/>cuisine du moment.</h1>
+      <div class="row"><a class="btn" href="#reserver">Réserver une table</a><span class="open"><i></i><span class="js-open">Ouvert ce soir dès 19 h</span></span></div>
+    </div>
+  </section>
+
+  <section id="carte"><div class="wrap"><div class="board">
+    <div class="top"><h2>Cette semaine</h2><span class="week js-week">Semaine du 1er décembre</span></div>
+    <div class="cols">
+      <div><h3>Pour commencer</h3>
+        <div class="dish"><span>Velouté de courge, noisettes</span><b>9</b><small>crème fumée</small></div>
+        <div class="dish"><span>Œuf parfait, champignons</span><b>11</b><small>jus de volaille</small></div>
+        <div class="dish"><span>Burrata, clémentine</span><b>12</b><small>huile de basilic</small></div></div>
+      <div><h3>Les plats</h3>
+        <div class="dish"><span>Joue de bœuf confite</span><b>24</b><small>purée au beurre noisette</small></div>
+        <div class="dish"><span>Merlu, beurre blanc</span><b>23</b><small>poireaux grillés</small></div>
+        <div class="dish"><span>Risotto de petit épeautre</span><b>19</b><small>potiron, sauge</small></div></div>
+      <div><h3>Pour finir</h3>
+        <div class="dish"><span>Tarte au chocolat</span><b>9</b><small>fleur de sel</small></div>
+        <div class="dish"><span>Poire pochée au vin</span><b>8</b><small>crème vanille</small></div>
+        <div class="dish"><span>Café gourmand</span><b>10</b><small>trois douceurs</small></div></div>
+    </div>
+    <p class="formula">Midi : entrée + plat ou plat + dessert — 21 €</p>
+  </div></div></section>
+
+  <section id="reserver" style="padding-top:0"><div class="wrap resa">
+    <div><h2>Une table, <em>en 20 secondes.</em></h2><p>Sans appel, sans attente. On vous envoie une confirmation par email, et un rappel le jour même.</p>
+      <img src="../assets/img/ardoise-cafe.jpg" alt="Cafés servis en fin de repas" style="border-radius:20px;margin-top:30px;aspect-ratio:16/10;object-fit:cover;width:100%" /></div>
+    <form class="widget js-resa">
+      <span class="lbl">Combien de personnes ?</span>
+      <div class="chips js-people"><button type="button" aria-pressed="false">1</button><button type="button" aria-pressed="true">2</button><button type="button" aria-pressed="false">3</button><button type="button" aria-pressed="false">4</button><button type="button" aria-pressed="false">5</button><button type="button" aria-pressed="false">6+</button></div>
+      <span class="lbl">Quel jour ?</span>
+      <div class="chips js-days"></div>
+      <span class="lbl">À quelle heure ?</span>
+      <div class="chips js-hours"><button type="button" aria-pressed="false">19:00</button><button type="button" aria-pressed="true">19:30</button><button type="button" aria-pressed="false" disabled>20:00</button><button type="button" aria-pressed="false">20:30</button><button type="button" aria-pressed="false" disabled>21:00</button><button type="button" aria-pressed="false">21:30</button></div>
+      <input required placeholder="Votre nom" aria-label="Votre nom" />
+      <input required type="email" placeholder="Votre email" aria-label="Votre email" />
+      <button class="btn">Confirmer la réservation</button>
+      <p class="confirm js-confirm" role="status"></p>
+    </form>
+  </div></section>
+
+  <section id="infos" style="padding-top:0"><div class="wrap infos">
+    <div><h3>Horaires</h3><p>Mardi au samedi<br/>12 h – 14 h 30 · 19 h – 22 h 30<br/>Fermé dimanche et lundi</p></div>
+    <div><h3>Adresse</h3><p>8 rue des Tilleuls<br/>Métro, ligne 2 — arrêt Marché</p></div>
+    <div><h3>Allergies</h3><p>Dites-le-nous en réservant : la cuisine adapte chaque plat de la carte.</p></div>
+  </div></section>
+
+  <section id="evenements" style="padding-top:0"><div class="wrap"><div class="events">
+    <img src="../assets/img/ardoise-cafe.jpg" alt="" />
+    <div><h2>Privatisez la salle</h2><p style="opacity:.8">Jusqu'à 40 convives, menu sur mesure composé avec le chef. Anniversaires, équipes, fiançailles.</p><a class="btn js-priv" href="#reserver" style="justify-self:start">Demander un devis</a></div>
+  </div></div></section>
+</main>
+</div>
+<footer><div class="wrap"><span>© Ardoise — Restaurant fictif. Concept de site réalisé par Studio Nuit. Photos : Unsplash.</span><span>Instagram · Avis · Contact</span></div></footer>
+<script src="concept.js"></script>
+<script>
+  const pick = (box) => box.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
+  const days = document.querySelector('.js-days'); const fmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' });
+  let d = new Date(), added = 0;
+  while (added < 5) { if (d.getDay() >= 2) { const b = document.createElement('button'); b.type = 'button'; b.textContent = fmt.format(d); b.setAttribute('aria-pressed', added === 0); days.appendChild(b); added++; } d.setDate(d.getDate() + 1); }
+  document.querySelectorAll('.chips').forEach(pick);
+  const monday = new Date(); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  document.querySelector('.js-week').textContent = 'Semaine du ' + new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(monday);
+  const day = new Date().getDay(); if (day === 0 || day === 1) document.querySelector('.js-open').textContent = 'Fermé aujourd\'hui · réouverture mardi';
+  document.querySelector('.js-resa').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const sel = (c) => document.querySelector(c + ' [aria-pressed="true"]').textContent;
+    const c = document.querySelector('.js-confirm'); c.classList.add('is-on');
+    c.textContent = `C'est noté : ${sel('.js-people')} pers., ${sel('.js-days')} à ${sel('.js-hours')}. (réservation de démonstration)`;
+  });
+</script>
+</body>
+</html>
