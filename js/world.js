@@ -111,13 +111,21 @@ renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = quality === 'high';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+// Bruit commun à tous les shaders
+const NOISE = `
+  float hsh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float nz(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+    return mix(mix(hsh(i), hsh(i+vec2(1,0)), u.x), mix(hsh(i+vec2(0,1)), hsh(i+vec2(1,1)), u.x), u.y); }
+  float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a*nz(p); p = p*2.03 + 17.0; a *= 0.5; } return v; }
+`;
+const TIME = { value: 0 };
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(SKY, 0.009);
 scene.background = new THREE.Color(SKY);
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false,
+  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: TIME },
   vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `varying vec3 vP;
+  fragmentShader: `uniform float uTime; varying vec3 vP;
     float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
     float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
       return mix(mix(mix(h(i), h(i+vec3(1,0,0)), f.x), mix(h(i+vec3(0,1,0)), h(i+vec3(1,1,0)), f.x), f.y),
@@ -128,6 +136,14 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.Shader
       col = mix(col, vec3(0.02, 0.027, 0.06), smoothstep(0.0, -0.4, y));
       vec3 q = floor(vP * 240.0); float st = step(0.9982, h(q));
       col += vec3(0.85, 0.88, 1.0) * st * (0.3 + 0.9 * h(q + 3.0)) * smoothstep(0.05, 0.35, y);
+      // aurore : rideaux qui ondulent lentement
+      float az = atan(vP.z, vP.x);
+      float curtain = smoothstep(0.06, 0.2, y) * smoothstep(0.55, 0.22, y);
+      float flow = n3(vec3(az * 2.2 + uTime * 0.025, y * 3.0, uTime * 0.03));
+      float rays = pow(n3(vec3(az * 26.0 + flow * 6.0, y * 1.2, uTime * 0.06)), 2.5);
+      float mask = smoothstep(0.35, 0.75, flow);
+      vec3 aur = mix(vec3(0.25, 0.45, 1.0), vec3(0.55, 0.35, 1.0), smoothstep(0.15, 0.45, y));
+      col += aur * curtain * mask * (0.35 + rays) * 0.16;
       gl_FragColor = vec4(col, 1.0);
     }`
 })));
@@ -139,14 +155,29 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.4, 0.6, 0.92);
 bloom.enabled = quality === 'high';
 composer.addPass(bloom);
 const finalPass = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uWarp: { value: 0 }, uPortal: { value: 0 }, uPC: { value: new THREE.Vector2(0.5, 0.5) }, uPColor: { value: new THREE.Color(0xdfe6ff) }, uAspect: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uWarp; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime; uniform float uWarp; uniform float uPortal; uniform vec2 uPC; uniform vec3 uPColor; uniform float uAspect; varying vec2 vUv;
+    ${NOISE}
     void main(){
       vec2 c = vUv - 0.5; float d = dot(c, c);
       vec2 uv = vUv - c * d * uWarp * 0.7;
+      // vortex : la scène s'enroule autour du lieu, puis un anneau de lumière s'ouvre
+      vec2 pv = (uv - uPC) * vec2(uAspect, 1.0);
+      float pr = length(pv), pa = atan(pv.y, pv.x);
+      float R = uPortal * 1.9;
+      float twist = uPortal * 2.6 * smoothstep(R + 0.6, 0.0, pr);
+      float ca = cos(twist), sa = sin(twist);
+      vec2 tw = mat2(ca, -sa, sa, ca) * pv * (1.0 - 0.35 * uPortal * smoothstep(R + 0.4, 0.0, pr));
+      uv = uPC + tw / vec2(uAspect, 1.0);
       float ab = 0.004 * d + 0.03 * uWarp * d;
       vec3 col = vec3(texture2D(tDiffuse, uv - c * ab).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv + c * ab).b);
+      float edge = R + (fbm(vec2(pa * 2.0, uTime * 1.5)) - 0.5) * 0.25 * uPortal;
+      float inside = smoothstep(edge, edge - 0.08, pr) * step(0.001, uPortal);
+      float ring = smoothstep(0.06, 0.0, abs(pr - edge)) * step(0.001, uPortal) * (1.0 - smoothstep(0.85, 1.0, uPortal));
+      vec3 deep = mix(uPColor * 0.25, vec3(0.02, 0.02, 0.05), smoothstep(0.0, R, pr));
+      col = mix(col, deep + uPColor * fbm(tw * 6.0 - uTime) * 0.3, inside);
+      col += uPColor * ring * 2.5;
       col *= 1.0 - d * 0.9;
       col += (fract(sin(dot(vUv * vec2(1931.0, 1093.0) + fract(uTime), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.012;
       gl_FragColor = vec4(col, 1.0);
@@ -158,6 +189,25 @@ composer.addPass(new OutputPass());
 const U = { uTime: { value: 0 }, uPlayer: { value: new THREE.Vector3() } };
 // Matières de la galerie : une porcelaine mate pour tous les objets, une pierre sombre pour l'île
 const porcelain = new THREE.MeshPhysicalMaterial({ color: 0xcfcbc3, roughness: 0.6, clearcoat: 0.2, clearcoatRoughness: 0.5 });
+const REVEAL = { value: 0 };
+porcelain.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer, uReveal: REVEAL });
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime; uniform vec3 uPlayer; uniform float uReveal;\n' + NOISE)
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      float dn = fbm(vWP.xz * 0.35) * 0.7 + vWP.y * 0.08;
+      float rv = uReveal * 1.25 - 0.1;
+      if (dn > rv) discard;`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      vec3 vd = normalize(vViewPosition);
+      float fres = pow(1.0 - abs(dot(normal, vd)), 3.0);
+      totalEmissiveRadiance += vec3(0.5, 0.58, 1.0) * fres * 0.22;
+      totalEmissiveRadiance += vec3(0.8, 0.85, 1.0) * exp(-distance(vWP, uPlayer) * 0.7) * 0.35;
+      totalEmissiveRadiance += vec3(0.6, 0.7, 1.0) * smoothstep(0.08, 0.0, rv - dn) * 3.0 * step(rv, 1.1);`);
+};
 
 /* ---------- Chargement ---------- */
 const manager = new THREE.LoadingManager();
@@ -245,6 +295,9 @@ const islandH = (x, z) => {
 };
 
 /* ---------- L'île : dessus ---------- */
+const RIPPLES = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0));
+let ripI = 0;
+const ripple = (x, z, strength = 1) => { RIPPLES[ripI].set(x, z, TIME.value, strength); ripI = (ripI + 1) % RIPPLES.length; };
 const island = new THREE.Group(); scene.add(island);
 let topMat, underMat;
 {
@@ -264,11 +317,55 @@ let topMat, underMat;
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ color: 0x1a1e32, roughness: 0.85, metalness: 0, vertexColors: true });
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer, uRip: { value: RIPPLES } });
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime; uniform vec3 uPlayer; uniform vec4 uRip[6];')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float d = distance(vWP.xz, uPlayer.xz);
+        vec2 g = fract(vWP.xz / 1.2) - 0.5;
+        float dots = smoothstep(0.06, 0.025, length(g)) * exp(-d * 0.42);
+        float waves = 0.0;
+        for (int i = 0; i < 6; i++) {
+          vec4 r = uRip[i]; float age = uTime - r.z;
+          if (age < 0.0 || age > 3.0) continue;
+          float rad = age * 7.0;
+          waves += smoothstep(0.45, 0.0, abs(distance(vWP.xz, r.xy) - rad)) * exp(-age * 1.4) * r.w;
+        }
+        float halo = exp(-d * 0.45);
+        totalEmissiveRadiance += vec3(0.62, 0.7, 1.0) * (dots * 0.55 + waves * 0.9) + vec3(0.35, 0.4, 0.8) * halo * 0.1;`);
+  };
   const top = new THREE.Mesh(geo, mat);
   top.receiveShadow = true;
   island.add(top);
   topMat = mat;
 }
+/* ---------- Mer de nuages ---------- */
+{
+  const sea = new THREE.Mesh(new THREE.CircleGeometry(420, 96).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false,
+    uniforms: { uTime: TIME },
+    vertexShader: 'varying vec3 vWP; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float uTime; varying vec3 vWP; ${NOISE}
+      void main(){
+        vec2 p = vWP.xz * 0.012;
+        vec2 q = vec2(fbm(p + uTime * 0.01), fbm(p + vec2(4.0, 1.3) - uTime * 0.008));
+        float f = fbm(p * 1.6 + q * 1.8 + uTime * 0.006);
+        float dens = smoothstep(0.35, 0.8, f);
+        vec3 col = mix(vec3(0.03, 0.04, 0.09), vec3(0.16, 0.19, 0.34), dens);
+        col += vec3(0.3, 0.34, 0.6) * pow(dens, 3.0) * 0.4;
+        float r = length(vWP.xz);
+        float a = dens * smoothstep(420.0, 160.0, r) * 0.9;
+        gl_FragColor = vec4(col, a);
+      }`
+  }));
+  sea.position.y = -34; sea.renderOrder = -1;
+  scene.add(sea);
+}
+
 /* ---------- L'île : dessous rocheux ---------- */
 {
   const pts = [];
@@ -414,9 +511,16 @@ const screenMat = (tex, size, color) => new THREE.ShaderMaterial({
   fragmentShader: `uniform sampler2D uTex; uniform vec2 uImg; uniform vec2 uSize; uniform float uNear; uniform float uTime; uniform vec3 uColor; varying vec2 vUv; ${COVER}
     void main(){
       vec2 uv = vUv;
+      float line = uNear * 1.25 - 0.1;
+      float wave = smoothstep(0.12, 0.0, abs(vUv.y - line)) * (1.0 - smoothstep(0.85, 1.0, uNear));
+      uv.x += wave * 0.01 * sin(vUv.y * 80.0 + uTime * 10.0);
       vec2 c = cover((uv - 0.5) * (1.0 - 0.04 * uNear) + 0.5, uSize, uImg);
       vec3 col = texture2D(uTex, c).rgb;
-      col *= 0.7 + 0.45 * uNear;
+      float l = dot(col, vec3(0.299, 0.587, 0.114));
+      float colored = smoothstep(line + 0.02, line - 0.02, vUv.y);
+      col = mix(vec3(l) * 0.75, col, colored);
+      col *= 0.62 + 0.5 * uNear;
+      col += uColor * wave * 0.9;
       gl_FragColor = vec4(col, 1.0);
     }`
 });
@@ -647,10 +751,22 @@ ballBody.position.set(START.x, 3, START.z);
 world.addBody(ballBody);
 ballBody.addEventListener('collide', (e) => {
   const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
-  if (v > 3) { sound.knock(Math.min(1, v / 12)); shake = Math.min(0.5, v * 0.02); }
+  if (v > 3) { sound.knock(Math.min(1, v / 12)); shake = Math.min(0.5, v * 0.02); ripple(ballBody.position.x, ballBody.position.z, Math.min(1.2, v / 8)); }
 });
 const ball = new THREE.Group();
-const core = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 40, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdfe6ff, emissiveIntensity: 1.8, roughness: 0.2 }));
+const core = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 48, 24), new THREE.ShaderMaterial({
+  uniforms: { uTime: TIME, uSpeed: { value: 0 } },
+  vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP;
+    void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform float uTime; uniform float uSpeed; varying vec3 vN; varying vec3 vV; varying vec3 vP; ${NOISE}
+    void main(){
+      float f = pow(1.0 - max(dot(normalize(vN), normalize(vV)), 0.0), 2.2);
+      float n = fbm(vP.xy * 4.0 + vec2(uTime * 0.6, -uTime * 0.4)) * 0.6 + fbm(vP.yz * 5.0 - uTime * 0.5) * 0.4;
+      vec3 col = vec3(1.0, 0.99, 0.97) * (1.6 + n * 0.9 + uSpeed * 0.04);
+      col = mix(col, vec3(0.6, 0.7, 1.0) * 2.4, f);
+      gl_FragColor = vec4(col, 1.0);
+    }`
+}));
 const inner = new THREE.Group();
 const glow1 = sprite(0xe6ebff, 2.0, 0.35), glow2 = sprite(0x9fb0ff, 6, 0.07);
 const plight = new THREE.PointLight(0xd5ddff, 9, 18, 1.6); plight.position.y = 1.8;
@@ -699,6 +815,7 @@ const resize = () => {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2);
   camera.aspect = w / h; camera.fov = w < h ? 60 : 45; camera.updateProjectionMatrix(); baseFov = camera.fov;
+  finalPass.uniforms.uAspect.value = w / h;
 };
 resize();
 window.addEventListener('resize', resize);
@@ -829,6 +946,7 @@ function goTo(p, place = null) {
   gsap.to(marker.scale, { x: 1.5, y: 1.5, z: 1.5, duration: 0.8, ease: 'expo.out' });
   gsap.to(marker.material, { opacity: 0.4, duration: 0.8 });
   ballBody.wakeUp();
+  ripple(t.x, t.z, 0.8);
   sound.blip(520, 0.04);
   stepDone('move');
   if (place) {
@@ -841,7 +959,7 @@ const keys = new Set();
 const jump = () => {
   if (!started || busy || panelOpen) return;
   if (ballBody.position.y < BALL_R + 0.35 && Math.abs(ballBody.velocity.y) < 2) {
-    ballBody.applyImpulse(new CANNON.Vec3(0, 26, 0)); sound.blip(380, 0.05, 0.2);
+    ballBody.applyImpulse(new CANNON.Vec3(0, 26, 0)); sound.blip(380, 0.05, 0.2); ripple(ballBody.position.x, ballBody.position.z, 0.6);
   }
 };
 
@@ -1068,10 +1186,11 @@ function enter(place) {
   portal.style.setProperty('--x', `${x}px`); portal.style.setProperty('--y', `${y}px`); portal.style.setProperty('--pc', place.color);
   portal.style.backgroundImage = place.thumb ? `url("${place.thumb}")` : '';
   portal.classList.toggle('portal--img', !!place.thumb);
-  portal.style.opacity = 1;
+  portal.style.opacity = 0; portal.style.clipPath = 'none';
+  finalPass.uniforms.uPC.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5);
+  finalPass.uniforms.uPColor.value.set(place.color);
   sound.whoosh(true);
   savedDist = cam.targetDist;
-  const st = { r: 0 };
   const goal = Math.atan2(place.dir.x, place.dir.z);
   let dy = goal - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
   gsap.timeline({
@@ -1080,7 +1199,8 @@ function enter(place) {
       renderPage(place); currentPlace = place;
       panel.hidden = false; panelOpen = true; paused = true;
       gsap.fromTo(content, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out' });
-      gsap.to(portal, { opacity: 0, duration: 0.7, ease: 'power2.out', onComplete: () => { portal.style.clipPath = 'circle(0% at 50% 50%)'; } });
+      gsap.to(portal, { opacity: 0, duration: 0.7, ease: 'power2.out' });
+      finalPass.uniforms.uPortal.value = 0;
       $('.panel__back').focus({ preventScroll: true });
       busy = false;
     }
@@ -1089,19 +1209,22 @@ function enter(place) {
     .to(cam, { dist: 6, targetDist: 6, pitch: 0.3, duration: 1.1, ease: 'power3.in' }, 0)
     .to(camera, { fov: baseFov + 45, duration: 1.1, ease: 'power3.in', onUpdate: () => camera.updateProjectionMatrix() }, 0)
     .to(finalPass.uniforms.uWarp, { value: 1, duration: 1.1, ease: 'power3.in' }, 0)
-    .to(st, { r: 150, duration: 0.7, ease: 'power2.in', onUpdate: () => { portal.style.clipPath = `circle(${st.r}% at ${x}px ${y}px)`; } }, 0.55);
+    .to(finalPass.uniforms.uPortal, { value: 1, duration: 1.0, ease: 'power2.in' }, 0.25)
+    .to(portal, { opacity: 1, duration: 0.35, ease: 'power1.in' }, 1.0);
 }
 function exit() {
   if (busy || !panelOpen) return;
   busy = true; paused = false;
   sound.whoosh(false);
   if (currentPlace) teleportBall(currentPlace.stand);
-  portal.style.opacity = 1; portal.style.clipPath = 'circle(150% at 50% 50%)';
-  const st = { r: 150 };
+  portal.style.opacity = 1;
+  finalPass.uniforms.uPC.value.set(0.5, 0.5);
+  finalPass.uniforms.uPortal.value = 1;
   gsap.timeline({ onComplete: () => { busy = false; } })
     .to(content, { opacity: 0, duration: 0.3 }, 0)
     .add(() => { panel.hidden = true; panelOpen = false; }, 0.3)
-    .to(st, { r: 0, duration: 0.9, ease: 'power3.out', onUpdate: () => { portal.style.clipPath = `circle(${st.r}% at 50% 50%)`; } }, 0.3)
+    .to(portal, { opacity: 0, duration: 0.4 }, 0.3)
+    .to(finalPass.uniforms.uPortal, { value: 0, duration: 1.1, ease: 'power3.out' }, 0.35)
     .fromTo(cam, { dist: 6, pitch: 0.3 }, { dist: savedDist, targetDist: savedDist, pitch: 0.55, duration: 1.4, ease: 'expo.out' }, 0.3)
     .fromTo(camera, { fov: baseFov + 45 }, { fov: baseFov, duration: 1.4, ease: 'expo.out', onUpdate: () => camera.updateProjectionMatrix() }, 0.3)
     .to(finalPass.uniforms.uWarp, { value: 0, duration: 1.2, ease: 'expo.out' }, 0.3);
@@ -1120,7 +1243,7 @@ const loop = () => {
   if (document.hidden || paused) { clock.getDelta(); return; }
   const dt = Math.min(clock.getDelta(), 0.1);
   const t = clock.elapsedTime;
-  U.uTime.value = t;
+  U.uTime.value = t; TIME.value = t;
 
   // pilotage de la boule
   if (started && !busy) {
@@ -1161,6 +1284,7 @@ const loop = () => {
   inner.quaternion.copy(ballBody.quaternion);
   const speed = Math.hypot(ballBody.velocity.x, ballBody.velocity.z);
   glow1.scale.setScalar(2.3 + Math.sin(t * 3) * 0.1 + speed * 0.04);
+  core.material.uniforms.uSpeed.value = speed;
   shadowBlob.position.set(ballPos.x, Math.max(islandH(ballPos.x, ballPos.z), -2) + 0.07, ballPos.z);
   shadowBlob.material.opacity = 0.3 * THREE.MathUtils.clamp(1 - (ballPos.y - BALL_R) / 4, 0, 1);
   U.uPlayer.value.copy(ballPos);
@@ -1240,7 +1364,7 @@ const watchPerf = () => {
   const f = () => { perf.n++; if (performance.now() - perf.t0 < 2500) requestAnimationFrame(f); else if (perf.n / 2.5 < 28) setLow(); };
   requestAnimationFrame(f);
 };
-if (params.has('debug')) window.__island = { teleportBall, goTo, cam, placeCamera, byId, PLACES, setLow, get ball() { return ballPos; } };
+if (params.has('debug')) window.__island = { teleportBall, goTo, cam, placeCamera, byId, PLACES, setLow, enter, ripple, finalPass, get ball() { return ballPos; } };
 
 /* ---------------------------------------------------------- */
 /*  Démarrage                                                  */
@@ -1279,5 +1403,7 @@ goBtn.addEventListener('click', () => {
     .to('.intro__mid', { y: -40, autoAlpha: 0, duration: 0.6, ease: 'power2.in' })
     .to('.intro', { autoAlpha: 0, duration: 0.8 }, '-=0.1')
     .to(cam, { dist: 16, pitch: 0.55, yaw: 0, duration: reduce ? 0.1 : 3.4, ease: 'expo.inOut' }, 0.2)
+    .to(REVEAL, { value: 1.2, duration: reduce ? 0.1 : 3.2, ease: 'power2.inOut' }, 0.6)
+    .add(() => ripple(START.x, START.z, 1.4), 1.2)
     .from('.hud__top, .dock', { autoAlpha: 0, y: 16, duration: 1, stagger: 0.06, ease: 'power3.out', clearProps: 'opacity,visibility,transform' }, 1.8);
 });

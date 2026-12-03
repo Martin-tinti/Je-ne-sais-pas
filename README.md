@@ -3,6 +3,8 @@
 Site d'un studio de création web en deux versions :
 
 - **`index.html` — l'île 3D** : galerie de sculptures en porcelaine sur une île flottante la nuit ; une boule de lumière y roule (vraie physique).
+  Shaders : ondes de lumière au sol, liseré et matérialisation de la porcelaine, aurore, mer de nuages,
+  écrans révélés en couleur à l'approche, surface d'énergie de la boule, vortex de portail.
   Clic / toucher pour s'y rendre, flèches ou ZQSD pour la piloter, Espace pour sauter ; on renverse les
   tonneaux et les caisses. Les projets sont des écrans sur socles ; près d'un lieu, un bouton « Entrer »
   ouvre un portail vers sa page. Barre de destinations, guide, qualité automatique.
