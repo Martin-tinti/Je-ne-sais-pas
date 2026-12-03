@@ -463,3 +463,4 @@ html:not(.gl-on) .case:hover .case__media > img { transform: scale(1.05); }
   .process__steps li { grid-area: auto; opacity: 1; transform: none; margin-bottom: 32px; }
   .process__num { display: none; }
 }
+.cta__book { margin-top: 18px; }

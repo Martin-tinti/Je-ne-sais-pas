@@ -82,16 +82,21 @@ PLACES.push(
   { id: 'offres', type: 'offers', name: 'Offres', kicker: 'Tarifs', sub: 'De 1 490 € au projet sur mesure', color: '#9fb0ff', pos: new THREE.Vector3(31, 0, 10) },
   { id: 'methode', type: 'method', name: 'Méthode', kicker: 'Comment on travaille', sub: '4 étapes, zéro surprise', color: '#b6f0ff', pos: new THREE.Vector3(16, 0, 29) },
   { id: 'contact', type: 'contact', name: 'Contact', kicker: 'Démarrer un projet', sub: 'Réponse sous 48 h, devis gratuit', color: '#c9b6ff', pos: new THREE.Vector3(-16, 0, 29) },
-  { id: 'classique', type: 'link', name: 'Version classique', kicker: 'Autre façon de visiter', sub: 'Tout le site sur une seule page', color: '#f2f0ea', pos: new THREE.Vector3(-31, 0, 10), href: 'site.html' }
+  { id: 'classique', type: 'link', name: 'Version classique', kicker: 'Autre façon de visiter', sub: 'Tout le site sur une seule page', color: '#f2f0ea', pos: new THREE.Vector3(-31, 0, 10), href: 'site.html' },
+  { id: 'devis', type: 'quote', name: 'Autel du devis', kicker: 'Estimation immédiate', sub: 'Composez votre projet, voyez le prix', color: '#ffd29a', pos: new THREE.Vector3(33, 0, -14) },
+  { id: 'avis', type: 'wish', name: 'Arbre à souhaits', kicker: 'Avis clients', sub: 'Ce que disent ceux qui sont passés par ici', color: '#ffc98a', pos: new THREE.Vector3(-33, 0, -14) },
+  { id: 'labo', type: 'lab', name: 'Laboratoire secret', kicker: 'Vous l\'avez trouvé', sub: 'Les expériences du studio', color: '#c28bff', pos: new THREE.Vector3(0, 0, -19.5), secret: true }
 );
 PLACES.forEach((pl) => {
-  const dir = PLAZA.clone().sub(pl.pos).setY(0).normalize();
+  const dir = pl.secret ? new THREE.Vector3(0, 0, -1) : PLAZA.clone().sub(pl.pos).setY(0).normalize();
   pl.dir = dir;
-  pl.stand = pl.pos.clone().addScaledVector(dir, pl.type === 'project' ? 6 : pl.type === 'about' ? 6.5 : 5.5);
+  pl.stand = pl.pos.clone().addScaledVector(dir, pl.type === 'project' ? 6 : pl.type === 'about' ? 6.5 : pl.type === 'lab' ? 3.2 : 5.5);
   pl.near = 7.5;
   pl.glowV = 0;
 });
 const byId = (id) => PLACES.find((p) => p.id === id);
+const MUSH = [];
+const CRYSTALS = [[-40, 7], [37, -3], [5, 38], [19, -33], [-23, 22]].map(([x, z]) => ({ pos: new THREE.Vector3(x, 0, z), found: false }));
 const START = new THREE.Vector3(0, 0, 15);
 const RIVER = [[-11, 2], [-15, 0.6], [-19.5, -0.8], [-24, -1.2], [-28.5, -0.4], [-33, 0.6], [-37.5, 0.4], [-41.2, -0.2], [-44.2, -0.4]].map(([x, z]) => new THREE.Vector3(x, 0, z));
 const nearRiver = (x, z, d) => RIVER.some((p, i) => i > 0 && (() => { const a = RIVER[i - 1]; const t = Math.max(0, Math.min(1, ((x - a.x) * (p.x - a.x) + (z - a.z) * (p.z - a.z)) / ((p.x - a.x) ** 2 + (p.z - a.z) ** 2))); return Math.hypot(x - (a.x + t * (p.x - a.x)), z - (a.z + t * (p.z - a.z))) < d; })());
@@ -343,7 +348,7 @@ const segDist = (x, z, a, b) => {
   const t = Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (z - a.z) * (b.z - a.z)) / ((b.x - a.x) ** 2 + (b.z - a.z) ** 2)));
   return Math.hypot(x - (a.x + t * (b.x - a.x)), z - (a.z + t * (b.z - a.z)));
 };
-const onPath = (x, z, w) => PLACES.some((p) => segDist(x, z, PLAZA, p.stand) < w);
+const onPath = (x, z, w) => PLACES.some((p) => !p.secret && segDist(x, z, PLAZA, p.stand) < w);
 const nearPlace = (x, z, d) => PLACES.some((p) => Math.hypot(p.pos.x - x, p.pos.z - z) < d) || Math.hypot(x - PLAZA.x, z - PLAZA.z) < 6 || Math.hypot(x - START.x, z - START.z) < 5;
 const islandH = (x, z) => {
   const r = Math.hypot(x, z);
@@ -354,6 +359,8 @@ const islandH = (x, z) => {
 
 /* ---------- L'île : dessus ---------- */
 const RIPPLES = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0));
+const TRAIL = Array.from({ length: 20 }, () => new THREE.Vector4(0, 0, -99, 0));
+let trailI = 0; const lastTrail = new THREE.Vector3(999, 0, 999);
 let ripI = 0;
 const ripple = (x, z, strength = 1) => { RIPPLES[ripI].set(x, z, TIME.value, strength); ripI = (ripI + 1) % RIPPLES.length; };
 const island = new THREE.Group(); scene.add(island);
@@ -368,7 +375,7 @@ let topMat, underMat;
     uv.setXY(i, x / 7, z / 7);
     // chemins plus clairs, terre battue
     const r = Math.hypot(x, z) / R;
-    const path = Math.max(0, 1 - Math.min(...PLACES.map((pl) => segDist(x, z, PLAZA, pl.stand))) / 1.8);
+    const path = Math.max(0, 1 - Math.min(...PLACES.filter((pl) => !pl.secret).map((pl) => segDist(x, z, PLAZA, pl.stand))) / 1.8);
     const k = 1 - r * r * 0.3 + path * 0.7;
     col.set([k * 0.95, k * 1.02, k * 0.96], i * 3);
   }
@@ -376,12 +383,12 @@ let topMat, underMat;
   geo.computeVertexNormals();
   const mat = new THREE.MeshStandardMaterial({ color: 0x14221d, roughness: 0.95, metalness: 0, vertexColors: true });
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer, uRip: { value: RIPPLES }, uWake: WAKE });
+    Object.assign(sh.uniforms, { uTime: TIME, uPlayer: U.uPlayer, uRip: { value: RIPPLES }, uWake: WAKE, uTrail: { value: TRAIL } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime; uniform vec3 uPlayer; uniform vec4 uRip[6]; uniform float uWake;\n' + NOISE)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uTime; uniform vec3 uPlayer; uniform vec4 uRip[6]; uniform float uWake; uniform vec4 uTrail[20];\n' + NOISE)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float d = distance(vWP.xz, uPlayer.xz);
         float mpatch = smoothstep(0.58, 0.78, fbm(vWP.xz * 0.12 + 3.0));
@@ -397,6 +404,9 @@ let topMat, underMat;
           waves += smoothstep(0.45, 0.0, abs(distance(vWP.xz, r.xy) - rad)) * exp(-age * 1.4) * r.w;
         }
         float halo = exp(-d * 0.45);
+        float trail = 0.0;
+        for (int i = 0; i < 20; i++) { vec4 tr = uTrail[i]; float age = uTime - tr.z; if (age < 0.0 || age > 6.0) continue; trail += smoothstep(0.9, 0.0, distance(vWP.xz, tr.xy)) * exp(-age * 0.7); }
+        totalEmissiveRadiance += vec3(0.35, 1.0, 0.85) * min(trail, 1.0) * 0.35;
         totalEmissiveRadiance += vec3(0.25, 0.95, 0.78) * (dots * 0.6 + waves * 0.9) + vec3(0.3, 0.7, 0.65) * halo * 0.12;`);
   };
   const top = new THREE.Mesh(geo, mat);
@@ -850,6 +860,71 @@ function buildPlaces() {
       addLabel(pl, new THREE.Vector3(pl.pos.x, 8.2, pl.pos.z), pl.name, pl.kicker);
     }
 
+    if (pl.type === 'quote') {
+      // Autel du devis : pierre ronde, anneaux de runes qui tournent, cristal ambré
+      const altar = stoneMesh(roughen(new THREE.CylinderGeometry(1.4, 1.7, 1.0, 18, 2), 0.1, 1.4, 61)); altar.position.set(pl.pos.x, 0.5, pl.pos.z); scene.add(altar);
+      staticCyl(pl.pos.x, 0.5, pl.pos.z, 1.7, 1.0);
+      const g = new THREE.Group(); g.position.set(pl.pos.x, 2.4, pl.pos.z); scene.add(g);
+      const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd29a).multiplyScalar(1.6), toneMapped: false });
+      const rings = [1.1, 1.45, 1.8].map((r, k) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.018, 8, 120), ringMat); g.add(m); return m; });
+      const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0).scale(1, 1.7, 1), crystalMat()); cr.material.uniforms.uColor.value.set(0xffd29a); g.add(cr, sprite(0xffc98a, 4, 0.18));
+      animated.push((t) => { rings.forEach((m, k) => { m.rotation.set(t * (0.3 + k * 0.15), t * (0.2 - k * 0.1), k); }); cr.rotation.y = t * 0.7; g.position.y = 2.4 + Math.sin(t * 1.1) * 0.12; });
+      [-1, 1].forEach((sd) => { const m = stoneMesh(roughen(taper(new THREE.BoxGeometry(0.7, 2.2, 0.5, 2, 5, 2), 2.2, 0.35), 0.08, 2, 70 + sd)); const side = new THREE.Vector3(-pl.dir.z, 0, pl.dir.x); m.position.copy(pl.pos).addScaledVector(side, sd * 3).setY(1.05); m.rotation.y = rotY; scene.add(m); staticBox(m.position.x, 1.1, m.position.z, 0.35, 1.1, 0.25, rotY); });
+      fairyRing(pl, 4.6); beam(pl, 24, 1.2, 3.2);
+      pl.uni = [cr.material.uniforms];
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(2, 10, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.copy(g.position); scene.add(hit);
+      interactive.push({ mesh: hit, place: pl }, { mesh: altar, place: pl });
+      pl.focus = g.position.clone();
+      addLabel(pl, new THREE.Vector3(pl.pos.x, 5.4, pl.pos.z), pl.name, pl.kicker);
+    }
+
+    if (pl.type === 'wish') {
+      // Arbre à souhaits : un vieil arbre bas, chaque lanterne suspendue porte un avis
+      const bark = new THREE.MeshStandardMaterial({ color: 0x241d17, roughness: 1 });
+      const h = 5.5, tg = new THREE.CylinderGeometry(0.35, 0.9, h, 10, 10).translate(0, h / 2, 0); const tp = tg.attributes.position;
+      for (let i = 0; i < tp.count; i++) { const k = tp.getY(i) / h; tp.setX(i, tp.getX(i) + Math.sin(k * 2.5) * 0.8 * k); if (tp.getY(i) < 0.8) { const f = 1 + (0.8 - tp.getY(i)) * 1.1; tp.setX(i, tp.getX(i) * f); tp.setZ(i, tp.getZ(i) * f); } }
+      tg.computeVertexNormals();
+      const trunk = new THREE.Mesh(tg, bark); trunk.position.copy(pl.pos); trunk.castShadow = true; scene.add(trunk);
+      staticCyl(pl.pos.x, 2, pl.pos.z, 0.8, 4);
+      const crowns = [[0.4, h + 0.6, 0, 2.6], [-1.6, h - 0.2, 0.6, 2.0], [2.2, h - 0.1, -0.5, 2.1], [0.6, h + 0.3, 1.8, 1.8], [-0.4, h + 0.2, -1.8, 1.9]];
+      crowns.forEach(([x, y, z, r], k) => scene.add(new THREE.Mesh(foliage(r, pl.pos.x + x, y, pl.pos.z + z, k * 5 + 9, 0.04), leavesMat)));
+      const lanterns = [];
+      const n = Math.max(6, (CFG.testimonials || []).length * 2);
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2 + 0.3, r = 1.6 + (k % 3) * 0.6, len = 0.6 + (k % 4) * 0.35;
+        const top = new THREE.Vector3(pl.pos.x + 0.4 + Math.cos(a) * r, h - 0.6, pl.pos.z + Math.sin(a) * r);
+        const line = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, len, 4), new THREE.MeshBasicMaterial({ color: 0x3a3025 })); line.position.copy(top).setY(top.y - len / 2); scene.add(line);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc98a).multiplyScalar(2.2), toneMapped: false }));
+        lamp.position.copy(top).setY(top.y - len - 0.12); scene.add(lamp);
+        const gl = sprite(0xffb46a, 1.4, 0.35); gl.position.copy(lamp.position); scene.add(gl);
+        lanterns.push({ lamp, gl, base: lamp.position.clone(), ph: k * 1.7 });
+        interactive.push({ mesh: lamp, place: pl });
+      }
+      animated.push((t) => lanterns.forEach((l) => { const sw = Math.sin(t * 1.2 + l.ph) * 0.06; l.lamp.position.set(l.base.x + sw, l.base.y, l.base.z + sw * 0.5); l.gl.position.copy(l.lamp.position); l.gl.material.opacity = 0.3 + 0.1 * Math.sin(t * 3 + l.ph) + 0.25 * pl.glowV; }));
+      fairyRing(pl, 4.8); beam(pl, 22, 1.4, 3.6);
+      interactive.push({ mesh: trunk, place: pl });
+      pl.focus = pl.pos.clone().setY(3.5);
+      addLabel(pl, new THREE.Vector3(pl.pos.x, h + 3.4, pl.pos.z), pl.name, pl.kicker);
+    }
+
+    if (pl.type === 'lab') {
+      // Laboratoire secret : un petit anneau violet entre deux pierres, caché derrière l'arbre-mère
+      const g = new THREE.Group(); g.position.set(pl.pos.x, 1.7, pl.pos.z); g.rotation.y = rotY; scene.add(g);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.05, 10, 80), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xc28bff).multiplyScalar(2), toneMapped: false }));
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(1.2, 48), new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, uniforms: { uTime: TIME },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+        fragmentShader: `uniform float uTime; varying vec2 vUv; ${NOISE} void main(){ vec2 p = vUv - 0.5; float r = length(p) * 2.0; float a = atan(p.y, p.x);
+          float s = fbm(vec2(a * 3.0 + uTime * 0.8, r * 5.0 - uTime)); vec3 c = mix(vec3(0.05, 0.02, 0.1), vec3(0.8, 0.5, 1.0), s * (1.0 - r));
+          gl_FragColor = vec4(c, smoothstep(1.0, 0.85, r) * 0.9); }` }));
+      g.add(ring, disc, sprite(0xc28bff, 4, 0.15));
+      [-1, 1].forEach((sd) => { const m = stoneMesh(roughen(taper(new THREE.BoxGeometry(0.5, 2.4, 0.4, 2, 5, 2), 2.4, 0.3), 0.07, 2.2, 90 + sd)); m.position.set(sd * 1.7, -0.5, 0); g.add(m); });
+      animated.push((t) => { ring.rotation.z = t * 0.6; g.position.y = 1.7 + Math.sin(t * 1.4) * 0.08; });
+      interactive.push({ mesh: disc, place: pl });
+      pl.near = 4.5;
+      pl.focus = g.position.clone();
+      addLabel(pl, new THREE.Vector3(pl.pos.x, 3.8, pl.pos.z), pl.name, pl.kicker);
+    }
+
     if (pl.type === 'link') {
       const slab = stoneMesh(roughen(taper(new THREE.BoxGeometry(2.2, 3.8, 0.55, 3, 6, 2), 3.8, 0.2), 0.1, 1.8, 51));
       slab.position.set(pl.pos.x, 1.85, pl.pos.z); slab.rotation.y = rotY; slab.rotation.z = 0.05;
@@ -881,7 +956,7 @@ const addProp = (id, x, z, y, shape, half, mass, rotY = 0) => {
   props.push({ mesh, body, home });
 };
 function buildForest() {
-  const free = (x, z, place = 6.5, path = 2.6) => Math.hypot(x, z) < R - 2.5 && !nearPlace(x, z, place) && !onPath(x, z, path) && Math.hypot(x + 11, z - 2) > 6 && Math.hypot(x, z + 12.5) > 4 && !nearRiver(x, z, 2.6);
+  const free = (x, z, place = 6.5, path = 2.6) => Math.hypot(x, z) < R - 2.5 && !nearPlace(x, z, place) && !onPath(x, z, path) && Math.hypot(x + 11, z - 2) > 6 && Math.hypot(x, z + 12.5) > 4 && !nearRiver(x, z, 2.6) && !CRYSTALS.some((c) => Math.hypot(c.pos.x - x, c.pos.z - z) < 3) && Math.hypot(x, z + 19.5) > 4;
 
   /* Arbres tordus, feuillage sombre bordé de lumière */
   const trunks = [], crowns = [], lights = [], beads = [];
@@ -987,6 +1062,7 @@ function buildForest() {
       for (let i = 0; i < n; i++) spots.push([x + (Math.random() - 0.5) * 1.6, z + (Math.random() - 0.5) * 1.6, 0.7 + Math.random() * 1.6, hue]);
     }
     spots.push(...FAIRY);
+    spots.forEach(([x, z]) => MUSH.push([x, z]));
     const mesh = new THREE.InstancedMesh(mg, new THREE.ShaderMaterial({
       uniforms: { ...U, ...THREE.UniformsLib.fog, uWake: WAKE }, fog: true,
       vertexShader: `uniform float uTime; uniform vec3 uPlayer; uniform float uWake; varying float vCap; varying vec3 vCol; varying float vNear; varying float vWake;
@@ -1197,6 +1273,34 @@ function buildForest() {
     scene.add(shaft);
   }
 }
+function buildCrystals() {
+  CRYSTALS.forEach((c, i) => {
+    const g = new THREE.Group(); g.position.copy(c.pos).setY(0.9); scene.add(g);
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0).scale(1, 1.8, 1), crystalMat()); m.material.uniforms.uColor.value.set([0x5affd6, 0xc28bff, 0x8fd6ff, 0xffd29a, 0xff9ad5][i]);
+    const glow = sprite([0x5affd6, 0xc28bff, 0x8fd6ff, 0xffd29a, 0xff9ad5][i], 2.2, 0.35);
+    g.add(m, glow); c.g = g; c.m = m; c.glow = glow;
+    animated.push((t) => { if (c.found) return; m.rotation.y = t * 1.2 + i; g.position.y = 0.9 + Math.sin(t * 2 + i) * 0.15; });
+  });
+}
+const crystalHud = () => {
+  const n = CRYSTALS.filter((c) => c.found).length, el = $('.crystals');
+  el.hidden = false; $('.js-crystals', el).textContent = `${n} / ${CRYSTALS.length}`;
+  gsap.fromTo(el, { scale: 1.25 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1, 0.4)' });
+  return n;
+};
+const collect = (c) => {
+  c.found = true; sound.arpeggio(); ripple(c.pos.x, c.pos.z, 1.4);
+  gsap.to(c.g.position, { y: 6, duration: 1.4, ease: 'power2.in' });
+  gsap.to(c.g.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 1.4, ease: 'power2.in', onComplete: () => (c.g.visible = false) });
+  const n = crystalHud();
+  if (n === CRYSTALS.length) setTimeout(showReward, 1200); else toast(`Cristal trouvé ! Encore ${CRYSTALS.length - n} à découvrir`);
+};
+const showReward = () => {
+  const r = $('.reward'); $('.js-code', r).textContent = CFG.rewardCode; $('.js-reward-text', r).textContent = CFG.rewardText || '';
+  r.hidden = false; gsap.fromTo(r, { opacity: 0 }, { opacity: 1, duration: 0.6 }); gsap.fromTo($('.reward__card', r), { y: 40, scale: 0.9 }, { y: 0, scale: 1, duration: 0.9, ease: 'expo.out' });
+  sound.arpeggio(); setTimeout(() => sound.arpeggio(), 500);
+  WAKE.value = 0; gsap.to(WAKE, { value: 80, duration: 3, ease: 'power2.out' });
+};
 function buildDecor() {
   const S = 1.5;
   // Pierres levées en triangle, comme des quilles : à renverser !
@@ -1413,7 +1517,7 @@ window.addEventListener('resize', resize);
 /*  Son                                                        */
 /* ---------------------------------------------------------- */
 const sound = (() => {
-  let ctx, master, filter, on = false;
+  let ctx, master, filter, hum, water, on = false;
   const start = () => {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
@@ -1434,6 +1538,14 @@ const sound = (() => {
     }, 2600);
     const lfo = ctx.createOscillator(); lfo.frequency.value = 0.05;
     const lg = ctx.createGain(); lg.gain.value = 180; lfo.connect(lg).connect(filter.frequency); lfo.start();
+    // bourdonnement des pierres et murmure de l'eau, dosés selon la position
+    hum = ctx.createGain(); hum.gain.value = 0; hum.connect(ctx.destination);
+    [[98, 1], [147, 0.5], [196.5, 0.25]].forEach(([f, g]) => { const o = ctx.createOscillator(); o.frequency.value = f; const gg = ctx.createGain(); gg.gain.value = g; o.connect(gg).connect(hum); o.start(); });
+    water = ctx.createGain(); water.gain.value = 0;
+    const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true;
+    const wf = ctx.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 1100; wf.Q.value = 0.5;
+    ns.connect(wf).connect(water).connect(ctx.destination); ns.start();
   };
   const btn = $('.js-sound');
   const set = (v) => {
@@ -1454,6 +1566,26 @@ const sound = (() => {
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f;
       g.gain.setValueAtTime(vol, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
       o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur + 0.02);
+    },
+    ambient(h, w) { if (!ctx || !hum) return; hum.gain.setTargetAtTime(on ? h * 0.045 : 0, ctx.currentTime, 0.4); water.gain.setTargetAtTime(on ? w * 0.07 : 0, ctx.currentTime, 0.4); },
+    chime() {
+      if (!on) return;
+      const f = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093][Math.floor(Math.random() * 6)];
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.018, ctx.currentTime + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.4);
+      o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 1.5);
+    },
+    splash(v = 0.5) {
+      if (!on) return;
+      const len = 0.35, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5);
+      const src = ctx.createBufferSource(); src.buffer = buf; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
+      const g = ctx.createGain(); g.gain.value = 0.16 * v; src.connect(hp).connect(g).connect(ctx.destination); src.start();
+    },
+    arpeggio() {
+      if (!on) return;
+      [523.25, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t0 = ctx.currentTime + i * 0.09; o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.2); o.connect(g).connect(ctx.destination); o.start(t0); o.stop(t0 + 1.3); });
     },
     knock(v = 0.5) {
       if (!on) return;
@@ -1524,6 +1656,7 @@ const setNear = (pl) => {
 
 const wpBox = $('.waypoints');
 PLACES.forEach((pl) => {
+  if (pl.secret) { pl.wp = document.createElement('div'); pl.wpArrow = document.createElement('i'); return; }
   const el = document.createElement('div'); el.className = 'wp';
   el.innerHTML = '<i>→</i><span></span>'; el.querySelector('span').textContent = pl.name;
   el.style.setProperty('--c', pl.color);
@@ -1655,6 +1788,49 @@ const pages = {
         </aside>
       </div>`;
   },
+  quote() {
+    const P = CFG.prices || { lancement: 1490, signature: 3900 };
+    const types = [['landing', 'Landing page', P.lancement, 1, 2], ['vitrine', 'Site vitrine', P.signature, 6, 5], ['shop', 'E-commerce', Math.round(P.signature * 1.5 / 100) * 100, 8, 7], ['immersif', 'Expérience 3D', Math.round(P.signature * 2.5 / 100) * 100, 4, 9]];
+    const opts = [['textes', 'Rédaction des textes', 600], ['logo', 'Logo & identité', 1200], ['langues', 'Version anglaise', 900], ['motion', 'Animations avancées', 1100], ['seo', 'Référencement poussé', 700]];
+    return `
+      <div class="p-wrap">
+        <header class="p-head"><p class="p-kicker mono">Autel du devis</p><h1 class="p-title">Composez votre site, <em>voyez le prix.</em></h1><p class="p-lead">Une estimation immédiate et honnête. Le devis final est confirmé après un premier échange gratuit.</p></header>
+        <form class="quote js-quote">
+          <fieldset class="pills field--full"><legend class="mono">Type de site</legend>
+            ${types.map(([v, n, price, pages, weeks], k) => `<label><input type="radio" name="type" value="${v}" data-price="${price}" data-pages="${pages}" data-weeks="${weeks}" ${k === 1 ? 'checked' : ''} /><span>${n}</span></label>`).join('')}
+          </fieldset>
+          <div class="field--full quote__range"><label class="mono" for="q-pages">Nombre de pages <b class="js-qpages">6</b></label><input id="q-pages" type="range" min="1" max="20" value="6" class="js-qrange" /></div>
+          <fieldset class="pills field--full"><legend class="mono">Options</legend>
+            ${opts.map(([v, n, price]) => `<label><input type="checkbox" name="opt" value="${v}" data-price="${price}" /><span>${n} · +${price.toLocaleString('fr-FR')} €</span></label>`).join('')}
+          </fieldset>
+          <fieldset class="pills field--full"><legend class="mono">Délai</legend>
+            <label><input type="radio" name="delay" value="1" checked /><span>Standard</span></label><label><input type="radio" name="delay" value="1.2" /><span>Express · +20 %</span></label>
+          </fieldset>
+          <div class="quote__result field--full"><div><p class="mono" style="color:var(--muted)">Estimation</p><p class="quote__price js-qprice">—</p><p class="js-qweeks" style="color:var(--muted)"></p></div>
+            <button type="button" class="btn js-qsend">Recevoir ce devis <b>↗</b></button></div>
+        </form>
+      </div>`;
+  },
+  wish() {
+    const list = CFG.testimonials || [];
+    return `
+      <div class="p-wrap">
+        <header class="p-head"><p class="p-kicker mono">Arbre à souhaits</p><h1 class="p-title">Ils sont passés <em>par ici.</em></h1></header>
+        ${list.length ? `<div class="wishes">${list.map((t) => `<figure class="wish">${t.example ? '<span class="wish__ex mono">Exemple à remplacer</span>' : ''}<blockquote>« ${esc(t.text)} »</blockquote><figcaption><b>${esc(t.name)}</b><span>${esc(t.role || '')}</span></figcaption></figure>`).join('')}</div>`
+          : `<p class="p-lead">Les premières lanternes s'allumeront bientôt. Votre projet pourrait être le premier.</p>`}
+        <div class="p-actions"><button class="btn" data-go="contact">Être le prochain <b>↗</b></button></div>
+      </div>`;
+  },
+  lab() {
+    return `
+      <div class="p-wrap">
+        <header class="p-head"><p class="p-kicker mono">Laboratoire secret</p><h1 class="p-title">Bienvenue dans <em>l'atelier.</em></h1><p class="p-lead">Ici, le studio teste des idées avant de les mettre dans vos sites. Bougez la souris ou le doigt sur les expériences.</p></header>
+        <div class="lab">
+          <figure><canvas class="js-lab1" width="900" height="520"></canvas><figcaption><b>Nuée</b><span>Mille lucioles qui suivent le curseur.</span></figcaption></figure>
+          <figure><canvas class="js-lab2" width="900" height="520"></canvas><figcaption><b>Typographie en poussière</b><span>Approchez : les lettres s'envolent puis se reforment.</span></figcaption></figure>
+        </div>
+      </div>`;
+  },
   about() {
     return `
       <div class="p-wrap">
@@ -1727,8 +1903,52 @@ const pages = {
   }
 };
 
+let pendingQuote = '';
+const initQuote = () => {
+  const f = $('.js-quote', content); if (!f) return;
+  const eur = (n) => Math.round(n / 50) * 50;
+  const calc = () => {
+    const ty = $('input[name=type]:checked', f), pages = +$('.js-qrange', f).value;
+    let total = +ty.dataset.price + Math.max(0, pages - +ty.dataset.pages) * 250;
+    $$('input[name=opt]:checked', f).forEach((o) => (total += +o.dataset.price));
+    total *= +$('input[name=delay]:checked', f).value;
+    const lo = eur(total * 0.92), hi = eur(total * 1.15), weeks = +ty.dataset.weeks + Math.floor(pages / 6);
+    $('.js-qpages', f).textContent = pages;
+    $('.js-qprice', f).textContent = `${lo.toLocaleString('fr-FR')} – ${hi.toLocaleString('fr-FR')} €`;
+    $('.js-qweeks', f).textContent = `Environ ${$('input[name=delay]:checked', f).value === '1.2' ? Math.max(1, Math.round(weeks * 0.7)) : weeks} semaines de réalisation`;
+    pendingQuote = `Bonjour, j'ai composé mon projet sur l'autel du devis :\n- ${ty.nextElementSibling.textContent}, ${pages} page(s)\n- Options : ${$$('input[name=opt]:checked', f).map((o) => o.nextElementSibling.textContent.split(' · ')[0]).join(', ') || 'aucune'}\n- Estimation : ${lo.toLocaleString('fr-FR')} – ${hi.toLocaleString('fr-FR')} €\n\nMon projet : `;
+  };
+  f.addEventListener('input', calc); calc();
+  $('.js-qsend', f).addEventListener('click', () => { const pl = byId('contact'); gsap.to(content, { opacity: 0, duration: 0.3, onComplete: () => { renderPage(pl); currentPlace = pl; teleportBall(pl.stand); gsap.fromTo(content, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6 }); } }); });
+};
+const initLab = () => {
+  // Expérience 1 : nuée de lucioles
+  const c1 = $('.js-lab1', content), c2 = $('.js-lab2', content); if (!c1 || !c2) return;
+  const x1 = c1.getContext('2d'), x2 = c2.getContext('2d');
+  const pts = Array.from({ length: 900 }, () => ({ x: Math.random() * 900, y: Math.random() * 520, vx: 0, vy: 0, s: Math.random() }));
+  const m1 = { x: 450, y: 260 }, m2 = { x: -999, y: -999 };
+  const track = (c, m) => c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); m.x = (e.clientX - r.left) / r.width * c.width; m.y = (e.clientY - r.top) / r.height * c.height; });
+  track(c1, m1); track(c2, m2); c2.addEventListener('pointerleave', () => { m2.x = m2.y = -999; });
+  // Expérience 2 : lettres en poussière
+  const off = document.createElement('canvas'); off.width = 900; off.height = 520; const ox = off.getContext('2d');
+  ox.fillStyle = '#fff'; ox.font = 'italic 150px "Instrument Serif", Georgia, serif'; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillText(STUDIO, 450, 260);
+  const data = ox.getImageData(0, 0, 900, 520).data, dust = [];
+  for (let y = 0; y < 520; y += 5) for (let x = 0; x < 900; x += 5) if (data[(y * 900 + x) * 4 + 3] > 128) dust.push({ hx: x, hy: y, x: Math.random() * 900, y: Math.random() * 520, vx: 0, vy: 0 });
+  const tick = () => {
+    if (!panelOpen || !document.body.contains(c1)) return;
+    x1.fillStyle = 'rgba(4,11,13,0.22)'; x1.fillRect(0, 0, 900, 520);
+    pts.forEach((p, k) => { const dx = m1.x - p.x, dy = m1.y - p.y, d = Math.hypot(dx, dy) + 1, ring = 40 + p.s * 160, pull = (d - ring) / d * 0.012, sw = (k % 2 ? 1 : -1) * (0.5 + p.s) * 0.9 / Math.sqrt(d / 60 + 1);
+      p.vx += dx * pull - dy / d * sw + (Math.random() - 0.5) * 0.3; p.vy += dy * pull + dx / d * sw + (Math.random() - 0.5) * 0.3; p.vx *= 0.95; p.vy *= 0.95; p.x += p.vx; p.y += p.vy;
+      x1.fillStyle = p.s > 0.7 ? 'rgba(255,214,140,.9)' : 'rgba(90,255,214,.8)'; x1.fillRect(p.x, p.y, 1.6 + p.s * 1.6, 1.6 + p.s * 1.6); });
+    x2.fillStyle = 'rgba(4,11,13,0.35)'; x2.fillRect(0, 0, 900, 520); x2.fillStyle = '#c9b6ff';
+    dust.forEach((p) => { const dx = p.x - m2.x, dy = p.y - m2.y, d = Math.hypot(dx, dy); if (d < 90) { p.vx += dx / d * 3; p.vy += dy / d * 3; }
+      p.vx += (p.hx - p.x) * 0.012; p.vy += (p.hy - p.y) * 0.012; p.vx *= 0.88; p.vy *= 0.88; p.x += p.vx; p.y += p.vy; x2.fillRect(p.x, p.y, 2.2, 2.2); });
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+};
 const renderPage = (place) => {
-  content.innerHTML = place.type === 'project' ? pages.project(place.project) : pages[{ about: 'about', offers: 'offers', method: 'method', contact: 'contact' }[place.type]]();
+  content.innerHTML = place.type === 'project' ? pages.project(place.project) : pages[{ about: 'about', offers: 'offers', method: 'method', contact: 'contact', quote: 'quote', wish: 'wish', lab: 'lab' }[place.type]]();
   $('.panel__scroll').scrollTop = 0;
   panel.setAttribute('aria-label', place.name);
   // Liens internes entre pages
@@ -1742,6 +1962,9 @@ const renderPage = (place) => {
     sound.whoosh(true);
   }));
   if (CFG.apply) CFG.apply(content);
+  if (place.type === 'quote') initQuote();
+  if (place.type === 'lab') { initLab(); toast('Laboratoire secret découvert !'); }
+  if (place.type === 'contact' && pendingQuote) { const ta = $('textarea', content); if (ta) ta.value = pendingQuote; }
   const about = $('.js-about', content);
   if (about) about.addEventListener('click', () => { const a = $('.pp-about', content); a.hidden = !a.hidden; about.textContent = a.hidden ? 'Le concept' : 'Fermer'; });
   panel.classList.toggle('panel--site', place.type === 'project');
@@ -1829,6 +2052,13 @@ function exit() {
     .to(finalPass.uniforms.uWarp, { value: 0, duration: 1.2, ease: 'expo.out' }, 0.3);
 }
 $('.panel__back').addEventListener('click', exit);
+// Rendez-vous : lien de réservation réglé dans js/config.js, sinon la page contact
+$('.js-booking').addEventListener('click', (e) => { e.preventDefault(); if (CFG.bookingUrl) window.open(CFG.bookingUrl, '_blank', 'noopener'); else if (!panelOpen && started) enter(byId('contact')); });
+if (CFG.bookingUrl) $('.js-booking').href = CFG.bookingUrl;
+// Récompense des cristaux
+$('.js-reward-close').addEventListener('click', () => ($('.reward').hidden = true));
+$('.js-reward-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(CFG.rewardCode); toast('Code copié'); } catch { toast(CFG.rewardCode); } });
+$('.js-reward-go').addEventListener('click', () => { $('.reward').hidden = true; pendingQuote = `Bonjour, j'ai trouvé les 5 cristaux (code ${CFG.rewardCode}). Mon projet : `; enter(byId('contact')); });
 
 /* ---------------------------------------------------------- */
 /*  Boucle                                                     */
@@ -1836,7 +2066,7 @@ $('.panel__back').addEventListener('click', exit);
 const clock = new THREE.Clock();
 const tmp = new THREE.Vector3();
 const force = new CANNON.Vec3();
-let frame = 0, fallen = false;
+let frame = 0, fallen = false, lastChime = 0, lastSplash = 0;
 const loop = () => {
   requestAnimationFrame(loop);
   if (document.hidden || paused) { clock.getDelta(); return; }
@@ -1896,6 +2126,18 @@ const loop = () => {
   U.uPlayer.value.copy(ballPos);
   trail.update(ballPos);
   swarm.update(t, ballPos); butterflies.update(t); shooting.update(t, dt);
+  if (started && !busy) {
+    CRYSTALS.forEach((c) => { if (!c.found && c.g && Math.hypot(c.pos.x - ballPos.x, c.pos.z - ballPos.z) < 1.6) collect(c); });
+    if (speed > 0.6 && Math.hypot(ballPos.x - lastTrail.x, ballPos.z - lastTrail.z) > 0.9 && ballPos.y < 1.2) { TRAIL[trailI].set(ballPos.x, ballPos.z, t, 1); trailI = (trailI + 1) % TRAIL.length; lastTrail.copy(ballPos); }
+    if (frame % 5 === 0) {
+      if (speed > 1 && t - lastChime > 0.22 && MUSH.some(([x, z]) => Math.hypot(x - ballPos.x, z - ballPos.z) < 0.9)) { sound.chime(); lastChime = t; }
+      const inPond = Math.hypot(ballPos.x + 11, ballPos.z - 2) < 4.4, inRiver = nearRiver(ballPos.x, ballPos.z, 1.5);
+      if ((inPond || inRiver) && speed > 1.5 && t - lastSplash > 0.45) { sound.splash(Math.min(1, speed / 8)); ripple(ballPos.x, ballPos.z, 0.6); lastSplash = t; }
+      const stones = Math.min(...['manifeste', 'offres', 'devis'].map((id) => { const q = byId(id); return Math.hypot(q.pos.x - ballPos.x, q.pos.z - ballPos.z); }));
+      const wd = Math.min(Math.hypot(ballPos.x + 11, ballPos.z - 2), ...RIVER.map((p) => Math.hypot(p.x - ballPos.x, p.z - ballPos.z)));
+      sound.ambient(Math.max(0, 1 - stones / 9), Math.max(0, 1 - wd / 10));
+    }
+  }
   sound.speed(speed);
 
   // caméra
@@ -1983,7 +2225,7 @@ const watchPerf = () => {
   const f = () => { perf.n++; if (performance.now() - perf.t0 < 2500) requestAnimationFrame(f); else if (perf.n / 2.5 < 28) setLow(); };
   requestAnimationFrame(f);
 };
-if (params.has('debug')) window.__island = { teleportBall, goTo, cam, placeCamera, byId, PLACES, setLow, enter, ripple, finalPass, bloom, renderer, get ball() { return ballPos; } };
+if (params.has('debug')) window.__island = { CRYSTALS, teleportBall, goTo, cam, placeCamera, byId, PLACES, setLow, enter, ripple, finalPass, bloom, renderer, get ball() { return ballPos; } };
 
 /* ---------------------------------------------------------- */
 /*  Démarrage                                                  */
@@ -2001,6 +2243,7 @@ gsap.from('.intro__title span, .intro__lead, .intro__actions, .intro__keys', { y
 const MODELS = [['namaqualand_boulder_02', 1]];
 Promise.all(MODELS.map(([id, s]) => loadModel(id, s))).then(() => {
   buildPlaces();
+  buildCrystals();
   if (CFG.apply) CFG.apply(labelsBox);
   buildDecor();
   ballPos.copy(ballBody.position);

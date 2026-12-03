@@ -24,6 +24,8 @@ const root = document.documentElement;
 
 /* ---------- Petits détails ---------- */
 $$('.js-year').forEach((el) => (el.textContent = new Date().getFullYear()));
+const BOOKING = window.STUDIO_CONFIG && window.STUDIO_CONFIG.bookingUrl;
+$$('.js-booking').forEach((el) => { if (BOOKING) { el.href = BOOKING; el.target = '_blank'; el.rel = 'noopener'; } else if (el.closest('.cta')) el.parentElement.hidden = true; });
 $$('.js-mail').forEach((el) => { el.href = `mailto:${CONTACT_EMAIL}`; el.textContent = CONTACT_EMAIL; });
 const tick = () => $$('.js-clock').forEach((el) => {
   el.textContent = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date());

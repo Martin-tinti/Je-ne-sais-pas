@@ -36,9 +36,12 @@
       <a class="brand" href="index.html"><span class="brand__dot"></span><span class="js-brand">Studio Nuit</span></a>
       <div class="hud__actions">
         <button class="chip js-sound" type="button" aria-pressed="false"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="js-sound-txt">Son</span></button>
+        <a class="chip js-booking" href="#">Prendre rendez-vous</a>
         <a class="chip chip--light" href="site.html">Version classique</a>
       </div>
     </header>
+
+    <div class="crystals mono" hidden><i></i>Cristaux <b class="js-crystals">0 / 5</b></div>
 
     <ol class="guide" aria-label="Comment visiter">
       <li data-step="move"><i></i><span class="js-step-move">Cliquez sur le sol pour rouler</span></li>
@@ -50,6 +53,8 @@
       <button type="button" data-dock="projets"><i style="--c:#f2a54a"></i>Projets</button>
       <button type="button" data-dock="manifeste"><i style="--c:#dfe6ff"></i>Studio</button>
       <button type="button" data-dock="offres"><i style="--c:#9fb0ff"></i>Offres</button>
+      <button type="button" data-dock="devis"><i style="--c:#ffd29a"></i>Devis</button>
+      <button type="button" data-dock="avis"><i style="--c:#ffc98a"></i>Avis</button>
       <button type="button" data-dock="methode"><i style="--c:#b6f0ff"></i>Méthode</button>
       <button type="button" data-dock="contact"><i style="--c:#c9b6ff"></i>Contact</button>
     </nav>
@@ -84,6 +89,15 @@
   </div>
 
   <div class="light-title" aria-hidden="true"></div>
+  <div class="reward" role="dialog" aria-modal="true" aria-label="Récompense" hidden>
+    <div class="reward__card">
+      <p class="mono">Les 5 cristaux sont réunis</p>
+      <h2>La forêt vous remercie.</h2>
+      <p>Voici votre code : <span class="js-reward-text"></span></p>
+      <p class="reward__code js-code">FORET10</p>
+      <div class="reward__actions"><button type="button" class="chip chip--light js-reward-copy">Copier le code</button><button type="button" class="chip js-reward-go">Démarrer un projet</button><button type="button" class="chip js-reward-close">Continuer d'explorer</button></div>
+    </div>
+  </div>
   <div class="toast" role="status" aria-live="polite"></div>
 
   <noscript><div class="noscript"><div>
