@@ -17,7 +17,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ➜ À personnaliser
 const EN_LANG = !!(window.I18N && window.I18N.lang === 'en');
-const CFG = window.STUDIO_CONFIG || { name: 'Studio Nuit', email: 'contact@votre-domaine.fr', prices: { lancement: 1490, signature: 3900 }, testimonials: [], rewardCode: 'FORET10', rewardText: '' };
+const CFG = window.STUDIO_CONFIG || { name: 'Tintix Studios', email: 'contact@votre-domaine.fr', prices: { lancement: 1490, signature: 3900 }, testimonials: [], rewardCode: 'FORET10', rewardText: '' };
 const STUDIO = CFG.name;
 const EMAIL = CFG.email;
 
@@ -1607,14 +1607,17 @@ window.addEventListener('resize', resize);
 /*  Son                                                        */
 /* ---------------------------------------------------------- */
 const sound = (() => {
-  let ctx, master, filter, hum, water, fx, amb, rollG, rollF, on = false;
+  let ctx, master, filter, hum, water, fx, amb, rollG, rollF, vol, on = false;
+  let volume = 0.8; try { const v = parseFloat(localStorage.getItem('tintix-volume')); if (v >= 0 && v <= 1) volume = v; } catch (e) { /* stockage indisponible */ }
   // petit bruit blanc stéréo réutilisable
   const noise = (sec, ch = 1) => { const b = ctx.createBuffer(ch, ctx.sampleRate * sec, ctx.sampleRate); for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return b; };
   const pan = (v) => { const pn = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (pn.pan) pn.pan.value = v; pn.connect(amb); return pn; };
   const start = () => {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     // tout passe par un compresseur doux : pas de saturation, un ensemble homogène
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3; comp.connect(ctx.destination);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3;
+    // volume général réglé par le curseur (mémorisé)
+    vol = ctx.createGain(); vol.gain.value = volume * volume; comp.connect(vol); vol.connect(ctx.destination);
     master = ctx.createGain(); master.gain.value = 0; master.connect(comp);
     // bus des effets : même réverbération de clairière pour tous les sons du monde
     fx = ctx.createGain(); fx.gain.value = 0; fx.connect(comp);
@@ -1736,10 +1739,21 @@ const sound = (() => {
     master.gain.linearRampToValueAtTime(on ? 0.22 : 0, ctx.currentTime + (on ? 2 : 0.4));
     fx.gain.cancelScheduledValues(ctx.currentTime); fx.gain.setValueAtTime(fx.gain.value, ctx.currentTime);
     fx.gain.linearRampToValueAtTime(on ? 1 : 0, ctx.currentTime + (on ? 1 : 0.3));
-    btn.setAttribute('aria-pressed', on);
+    btn.setAttribute('aria-pressed', on); document.body.classList.toggle('has-sound', on);
     $('.js-sound-txt').textContent = on ? 'Son activé' : 'Son coupé';
   };
   btn.addEventListener('click', () => set(!on));
+  const slider = $('.js-vol');
+  if (slider) {
+    slider.value = Math.round(volume * 100);
+    slider.addEventListener('input', () => {
+      volume = slider.value / 100; slider.style.setProperty('--v', slider.value + '%');
+      try { localStorage.setItem('tintix-volume', String(volume)); } catch (e) { /* rien */ }
+      if (vol) vol.gain.setTargetAtTime(volume * volume, ctx.currentTime, 0.05);
+      if (!on && volume > 0) set(true);
+    });
+    slider.style.setProperty('--v', slider.value + '%');
+  }
   return {
     set,
     speed(v) { if (!on) return; filter.frequency.setTargetAtTime(500 + v * 90, ctx.currentTime, 0.2); rollG.gain.setTargetAtTime(Math.min(v / 9, 1) * 0.03, ctx.currentTime, 0.15); rollF.frequency.setTargetAtTime(700 + v * 160, ctx.currentTime, 0.2); },
@@ -2544,6 +2558,14 @@ function gameTick(t) {
   if (game.left <= 0) gameEnd();
 }
 $('.js-game-play').addEventListener('click', gameStart);
+$('.js-game-share').addEventListener('click', async () => {
+  const n = game.n, url = (CFG.siteUrl || location.origin + location.pathname.replace(/[^/]*$/, '')).replace(/\/?$/, '/');
+  const text = EN_LANG ? `I caught ${n} glow${n > 1 ? 's' : ''} in ${GAME_TIME} seconds on the ${CFG.name} island. Can you beat that?`
+    : `J'ai attrapé ${n} lueur${n > 1 ? 's' : ''} en ${GAME_TIME} secondes sur l'île de ${CFG.name}. Tu fais mieux ?`;
+  if (navigator.share) { try { await navigator.share({ title: CFG.name, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); toast(EN_LANG ? 'Copied — paste it wherever you like' : 'Copié — collez-le où vous voulez'); }
+  catch (e) { toast(url); }
+});
 $('.js-game-close').addEventListener('click', () => { gameCard.hidden = true; gameCard.classList.remove('is-result'); });
 
 /* ---------------------------------------------------------- */

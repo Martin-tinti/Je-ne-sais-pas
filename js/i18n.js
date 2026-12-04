@@ -42,7 +42,7 @@
     "Approchez-vous d'un lieu pour y entrer. Le menu en bas vous y emmène aussi.": 'Get close to a place to enter it. The menu at the bottom takes you there too.',
     "Passer l'intro": 'Skip intro',
     'Défi': 'Challenge', 'Défi des lueurs': 'Glow challenge', 'Mini-jeu': 'Mini-game', 'Mini-jeu · 45 s': 'Mini-game · 45 s',
-    'Jouer': 'Play', 'Rejouer': 'Play again', 'Plus tard': 'Later', 'lueurs': 'glows', 'Pas encore de record': 'No record yet',
+    'Jouer': 'Play', 'Rejouer': 'Play again', 'Partager mon score': 'Share my score', 'Partager': 'Share', 'Plus tard': 'Later', 'lueurs': 'glows', 'Pas encore de record': 'No record yet',
     'Nouveau record !': 'New record!', 'Bien joué !': 'Well played!', 'Attrapez les lueurs !': 'Catch the glows!',
     'Attrapez le plus de lueurs possible en 45 secondes.': 'Catch as many glows as you can in 45 seconds.',
     'Attrapez le plus de lueurs possible en 45 secondes. Roulez dessus pour les prendre.': 'Catch as many glows as you can in 45 seconds. Roll over them to take them.', '1 / 2': '1 / 2', '2 / 2': '2 / 2', 'Voir la version classique': 'See the classic version',
@@ -256,7 +256,7 @@
   const norm = (s) => s.replace(/[  ]/g, ' ');
   const eur = (d) => '€' + Number(d.replace(/\s/g, '')).toLocaleString('en-GB');
   const PRICE = /(\d{1,3}(?:\s\d{3})*)\s?€/g;
-  const name = C.name || 'Studio Nuit', email = C.email || '';
+  const name = C.name || 'Tintix Studios', email = C.email || '';
   // les clés sont normalisées une fois : espaces insécables → espaces
   const EN_N = {}; Object.keys(EN).forEach((k) => (EN_N[norm(k)] = EN[k]));
   const fill = (s, prices) => { let i = 0; return s.split('{name}').join(name).split('{email}').join(email).replace(/\{€\}/g, () => eur(prices[i++] || '0')); };

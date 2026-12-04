@@ -1,5 +1,5 @@
 /* ==========================================================
-   Studio Nuit — version classique
+   Tintix Studios — version classique
    ========================================================== */
 
 // ➜ Remplacez par votre adresse (elle est aussi dans index.html)

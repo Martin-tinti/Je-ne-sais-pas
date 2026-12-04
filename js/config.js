@@ -5,19 +5,22 @@
    ========================================================== */
 window.STUDIO_CONFIG = {
   // Nom du studio, tel qu'il s'affiche partout
-  name: 'Studio Nuit',
+  name: 'Tintix Studios',
   // Adresse email de contact
   email: 'contact@votre-domaine.fr',
   // Ville affichée (et fuseau horaire de l'horloge)
   city: 'Paris',
   timeZone: 'Europe/Paris',
   // Adresse du site une fois en ligne (sert au référencement et aux aperçus de partage)
-  siteUrl: 'https://votre-domaine.fr',
+  siteUrl: 'https://martin-tinti.github.io/je-ne-sais-pas',
 
   // Envoi réel du formulaire de contact (gratuit) :
   //   1. créez une clé sur https://web3forms.com (il suffit de votre email)
   //   2. collez-la ci-dessous. Sans clé, le formulaire ouvre le logiciel mail.
   web3formsKey: '',
+
+  // Réseaux sociaux : collez l'adresse de votre profil. Vide = le lien est masqué.
+  social: { instagram: '', linkedin: '' },
 
   // Lien de prise de rendez-vous (Calendly, Cal.com, Google Agenda…). Vide = renvoie vers le contact.
   bookingUrl: '',
@@ -56,12 +59,14 @@ window.STUDIO_CONFIG = {
   const c = window.STUDIO_CONFIG;
   const fmt = (n) => n.toLocaleString('fr-FR').replace(/ /g, ' ') + ' €';
   const map = [
-    ['Studio Nuit', c.name],
+    ['Tintix Studios', c.name],
     ['contact@votre-domaine.fr', c.email],
     ['1 490 €', fmt(c.prices.lancement)],
     ['3 900 €', fmt(c.prices.signature)]
   ].filter(([a, b]) => a !== b);
   c.fmtPrice = fmt;
+  const socials = () => document.querySelectorAll('[data-social]').forEach((a) => { const u = (c.social || {})[a.dataset.social]; if (u) { a.href = u; a.target = '_blank'; a.rel = 'noopener'; } else a.remove(); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', socials); else socials();
   if (!map.length) return;
   const apply = (root) => {
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);

@@ -450,7 +450,7 @@ html:not(.gl-on) .case:hover .case__media > img { transform: scale(1.05); }
 .footer__links a { font-size: 20px; font-weight: 500; }
 .footer__links a:hover { color: var(--muted); }
 .footer__word {
-  font-weight: 700; font-size: 32vw; line-height: .76; letter-spacing: -0.08em; text-align: center;
+  font-weight: 700; font-size: 22vw; line-height: .76; letter-spacing: -0.035em; text-align: center;
   background: linear-gradient(180deg, var(--fg) 25%, transparent 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .footer__bottom { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--muted); }

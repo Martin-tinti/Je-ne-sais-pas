@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Studio Nuit — Le monde</title>
+  <title>Tintix Studios — Le monde</title>
   <meta name="description" content="Studio de création de sites web sur mesure. Explorez le studio comme un monde en 3D : projets, offres, méthode et contact." />
   <meta name="theme-color" content="#040b0d" />
-  <meta property="og:title" content="Studio Nuit — Un studio web, un monde à explorer" />
+  <meta property="og:title" content="Tintix Studios — Un studio web, un monde à explorer" />
   <meta property="og:description" content="Sites web sur mesure, immersifs et rapides. Entrez dans le monde." />
-  <meta property="og:image" content="assets/og.jpg" />
-  <link rel="canonical" href="https://votre-domaine.fr/" />
-  <link rel="alternate" hreflang="fr" href="https://votre-domaine.fr/?lang=fr" />
-  <link rel="alternate" hreflang="en" href="https://votre-domaine.fr/?lang=en" />
-  <link rel="alternate" hreflang="x-default" href="https://votre-domaine.fr/" />
+  <meta property="og:image" content="https://martin-tinti.github.io/je-ne-sais-pas/assets/og.jpg" />
+  <link rel="canonical" href="https://martin-tinti.github.io/je-ne-sais-pas/" />
+  <link rel="alternate" hreflang="fr" href="https://martin-tinti.github.io/je-ne-sais-pas/?lang=fr" />
+  <link rel="alternate" hreflang="en" href="https://martin-tinti.github.io/je-ne-sais-pas/?lang=en" />
+  <link rel="alternate" hreflang="x-default" href="https://martin-tinti.github.io/je-ne-sais-pas/" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="fr_FR" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfessionalService","name":"Studio Nuit","description":"Studio de création de sites web sur mesure : direction artistique, développement, 3D et animations.","areaServed":"FR","email":"contact@votre-domaine.fr","url":"https://votre-domaine.fr/","priceRange":"1490 € – sur devis","makesOffer":[{"@type":"Offer","name":"Lancement","price":"1490","priceCurrency":"EUR"},{"@type":"Offer","name":"Signature","price":"3900","priceCurrency":"EUR"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfessionalService","name":"Tintix Studios","description":"Studio de création de sites web sur mesure : direction artistique, développement, 3D et animations.","areaServed":"FR","email":"contact@votre-domaine.fr","url":"https://martin-tinti.github.io/je-ne-sais-pas/","priceRange":"1490 € – sur devis","makesOffer":[{"@type":"Offer","name":"Lancement","price":"1490","priceCurrency":"EUR"},{"@type":"Offer","name":"Signature","price":"3900","priceCurrency":"EUR"}]}</script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23030306'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%23dfe6ff'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%237f93ff' stroke-width='2' opacity='.6'/%3E%3C/svg%3E" />
   <link rel="preload" href="assets/fonts/geist-normal-300-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/fonts.css" />
@@ -36,9 +36,9 @@
   <!-- ===== Interface ===== -->
   <div class="hud">
     <header class="hud__top">
-      <a class="brand" href="index.html"><span class="brand__dot"></span><span class="js-brand">Studio Nuit</span></a>
+      <a class="brand" href="index.html"><span class="brand__dot"></span><span class="js-brand">Tintix Studios</span></a>
       <div class="hud__actions">
-        <button class="chip js-sound" type="button" aria-pressed="false"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="js-sound-txt">Son</span></button>
+        <span class="snd"><button class="chip js-sound" type="button" aria-pressed="false"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="js-sound-txt">Son</span></button><input class="snd__vol js-vol" type="range" min="0" max="100" value="80" aria-label="Volume" /></span>
         <a class="chip js-lang" href="?lang=en" hreflang="en">EN</a>
         <a class="chip js-booking" href="#">Prendre rendez-vous</a>
         <a class="chip chip--light" href="site.html">Version classique</a>
@@ -53,7 +53,7 @@
       <h2 class="js-game-title">Défi des lueurs</h2>
       <p class="js-game-txt">Attrapez le plus de lueurs possible en 45 secondes.</p>
       <p class="mono game__best js-game-best">Pas encore de record</p>
-      <div class="game__row"><button type="button" class="game__play js-game-play">Jouer</button><button type="button" class="game__close js-game-close">Plus tard</button></div>
+      <div class="game__row"><button type="button" class="game__play js-game-play">Jouer</button><button type="button" class="game__share js-game-share" aria-label="Partager mon score">Partager</button><button type="button" class="game__close js-game-close">Plus tard</button></div>
     </div>
     <div class="crystals mono" hidden><i></i>Cristaux <b class="js-crystals">0 / 5</b></div>
 
@@ -85,7 +85,7 @@
   <!-- ===== Page d'arrivée : le vrai ciel du couchant, en direct, derrière le texte ===== -->
   <div class="intro">
     <div class="intro__top mono">
-      <span class="intro__brand"><i aria-hidden="true"></i><span class="js-brand">Studio Nuit</span></span>
+      <span class="intro__brand"><i aria-hidden="true"></i><span class="js-brand">Tintix Studios</span></span>
       <span class="intro__links"><a class="js-lang" href="?lang=en" hreflang="en">EN</a><a href="mentions-legales.html">Mentions légales</a></span>
     </div>
     <div class="intro__mid">
@@ -140,7 +140,7 @@
   <div class="toast" role="status" aria-live="polite"></div>
 
   <noscript><div class="noscript"><div>
-    <h1>Studio Nuit — sites web sur mesure</h1>
+    <h1>Tintix Studios — sites web sur mesure</h1>
     <p>Studio de création web : sites vitrines, expériences immersives en 3D, e-commerce et identité visuelle. Offres dès 1 490 €.</p>
     <p>Le monde 3D nécessite JavaScript. <a href="site.html">Ouvrir la version classique du site</a>.</p>
     <p>Projets : <a href="projets/noctis.html">Noctis</a> · <a href="projets/volta.html">Volta</a> · <a href="projets/brume.html">Atelier Brume</a> · <a href="projets/orbe.html">Orbe</a> · <a href="projets/lumen.html">Maison Lumen</a> · <a href="projets/ardoise.html">Ardoise</a></p>

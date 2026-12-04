@@ -1,4 +1,4 @@
-# Je-ne-sais-pas — Studio Nuit
+# Je-ne-sais-pas — Tintix Studios
 
 Site d'un studio de création web en deux versions :
 
@@ -51,7 +51,7 @@ Tout ce qui change d'un client à l'autre est réglé là, et s'applique partout
 
 | Réglage | Rôle |
 | --- | --- |
-| `name` | Nom du studio (provisoire : « Studio Nuit ») |
+| `name` | Nom du studio (provisoire : « Tintix Studios ») |
 | `email` | Adresse de contact |
 | `siteUrl` | Adresse finale du site |
 | `prices.lancement`, `prices.signature` | Prix des deux offres ; le devis s'en sert aussi |
@@ -71,7 +71,7 @@ Sans clé, le formulaire ouvre le logiciel mail du visiteur avec le message prê
 
 ### Avant la mise en ligne
 
-- Remplacer `votre-domaine.fr` par votre domaine dans `index.html`, `site.html`, `sitemap.xml` et `robots.txt`
+- Le site est réglé pour `martin-tinti.github.io/je-ne-sais-pas` : avec un nom de domaine à vous, remplacez cette adresse dans `index.html`, `site.html`, `sitemap.xml`, `robots.txt` et `js/config.js`
   (balises `canonical`, `og:url`, `og:image`).
 - Remplacer les 6 projets concepts par vos vrais projets quand vous en aurez (`PROJECTS` dans `js/world.js`).
 - Textes des pages : objet `pages` dans `js/world.js` et `site.html`.

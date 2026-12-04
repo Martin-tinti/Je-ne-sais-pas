@@ -496,7 +496,20 @@ body.is-intro .crystals, body.is-intro .legal-link, body.is-intro .marker-hint, 
 .game h2 { font-size: 26px; font-weight: 600; letter-spacing: -.03em; }
 .game p { color: var(--muted); }
 .game__best { font-size: 12px; color: #ffd9b8; }
-.game__row { display: flex; gap: 10px; margin-top: 6px; }
+.game__row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.game__share { height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid rgba(255, 214, 170, .5); background: rgba(255, 190, 130, .12); color: #ffe2c4; font: 500 15px var(--sans); cursor: pointer; transition: background .3s; }
+.game__share:hover { background: rgba(255, 190, 130, .24); }
+.game:not(.is-result) .game__share { display: none; }
+/* Curseur de volume, à côté du bouton son (ordinateur) */
+.snd { display: inline-flex; align-items: center; gap: 0; position: relative; }
+.snd__vol { -webkit-appearance: none; appearance: none; width: 0; opacity: 0; margin: 0; height: 40px; background: none; cursor: pointer; transition: width .4s, opacity .3s, margin .4s; pointer-events: none; }
+body.has-sound .snd__vol { width: 84px; opacity: 1; margin-left: 10px; pointer-events: auto; }
+.snd__vol::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--fg) var(--v, 80%), rgba(255, 255, 255, .22) var(--v, 80%)); }
+.snd__vol::-moz-range-track { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--fg) var(--v, 80%), rgba(255, 255, 255, .22) var(--v, 80%)); }
+.snd__vol::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -5px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 12px rgba(255, 240, 220, .6); }
+.snd__vol::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: var(--fg); }
+.snd__vol:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: 4px; }
+@media (max-width: 860px), (hover: none) { body.has-sound .snd__vol { width: 0; opacity: 0; margin: 0; pointer-events: none; } }
 .game__play { height: 46px; padding: 0 26px; border-radius: 999px; border: 0; background: #fff4e8; color: #1b1426; font: 600 15px var(--sans); cursor: pointer; transition: transform .3s; }
 .game__play:hover { transform: scale(1.04); }
 .game__close { height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--fg); font: 500 15px var(--sans); cursor: pointer; }

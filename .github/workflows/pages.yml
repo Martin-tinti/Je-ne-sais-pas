@@ -3,7 +3,7 @@
 name: Publier le site
 on:
   push:
-    branches: [main]
+    branches: [main, site-studio]
   workflow_dispatch:
 permissions:
   contents: read
