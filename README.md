@@ -86,10 +86,12 @@ galets générés par le code au lieu d'un modèle 3D, polices hébergées sur l
 
 ## Mettre en ligne gratuitement (GitHub Pages)
 
-1. Fusionner la branche `site-studio` dans `main`.
-2. Sur GitHub : **Settings → Pages → Source : GitHub Actions**.
-3. Chaque envoi sur `main` publie le site (workflow `.github/workflows/pages.yml`).
-   Adresse : `https://<utilisateur>.github.io/<dépôt>/`, ou votre domaine via **Settings → Pages → Custom domain**.
+Le site est déjà sur la branche `main`. Il reste un seul réglage, à faire une fois :
+
+1. Sur GitHub, dans le dépôt : **Settings → Pages**.
+2. **Source : Deploy from a branch**, branche **`main`**, dossier **`/ (root)`**, puis **Save**.
+3. Une à deux minutes plus tard, le site est en ligne sur `https://martin-tinti.github.io/je-ne-sais-pas/`.
+   Chaque envoi sur `main` le met à jour. Pour un nom de domaine à vous : **Settings → Pages → Custom domain**.
 
 ## Raccourcis utiles
 
