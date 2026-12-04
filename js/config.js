@@ -12,7 +12,7 @@ window.STUDIO_CONFIG = {
   city: 'Paris',
   timeZone: 'Europe/Paris',
   // Adresse du site une fois en ligne (sert au référencement et aux aperçus de partage)
-  siteUrl: 'https://martin-tinti.github.io/je-ne-sais-pas',
+  siteUrl: 'https://martin-tinti.github.io/Je-ne-sais-pas',
 
   // Envoi réel du formulaire de contact (gratuit) :
   //   1. créez une clé sur https://web3forms.com (il suffit de votre email)

@@ -71,7 +71,7 @@ Sans clé, le formulaire ouvre le logiciel mail du visiteur avec le message prê
 
 ### Avant la mise en ligne
 
-- Le site est réglé pour `martin-tinti.github.io/je-ne-sais-pas` : avec un nom de domaine à vous, remplacez cette adresse dans `index.html`, `site.html`, `sitemap.xml`, `robots.txt` et `js/config.js`
+- Le site est réglé pour `martin-tinti.github.io/Je-ne-sais-pas` : avec un nom de domaine à vous, remplacez cette adresse dans `index.html`, `site.html`, `sitemap.xml`, `robots.txt` et `js/config.js`
   (balises `canonical`, `og:url`, `og:image`).
 - Remplacer les 6 projets concepts par vos vrais projets quand vous en aurez (`PROJECTS` dans `js/world.js`).
 - Textes des pages : objet `pages` dans `js/world.js` et `site.html`.
@@ -90,7 +90,7 @@ Le site est déjà sur la branche `main`. Il reste un seul réglage, à faire un
 
 1. Sur GitHub, dans le dépôt : **Settings → Pages**.
 2. **Source : Deploy from a branch**, branche **`main`**, dossier **`/ (root)`**, puis **Save**.
-3. Une à deux minutes plus tard, le site est en ligne sur `https://martin-tinti.github.io/je-ne-sais-pas/`.
+3. Une à deux minutes plus tard, le site est en ligne sur `https://martin-tinti.github.io/Je-ne-sais-pas/`.
    Chaque envoi sur `main` le met à jour. Pour un nom de domaine à vous : **Settings → Pages → Custom domain**.
 
 ## Raccourcis utiles
